@@ -2,3 +2,7 @@
 M1_1.1.1 naming validation: all_pass=true
 M1 done
 STATUS=PASS
+M2_1.1.2 theory verification: all_pass=true
+M2_1.1.2 theory verification (via manifest): all_pass=true
+M2 done
+STATUS=PASS

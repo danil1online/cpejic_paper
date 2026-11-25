@@ -1,6 +1,6 @@
 # Документ о терминологии и нейминге / Terminology & Naming Document
 
-**Проект:** CPEJIC — компенсация температурного дрейфа сопротивления обмотки при бесконтактном измерении магнитопотока (weber-ampere characteristic).
+**Проект:** CPEJIC — компенсация температурного дрейфа сопротивления обмотки при бессенсорном определении потокосцепления (weber-ampere characteristic).
 **Project:** CPEJIC — compensation of winding-resistance thermal drift in sensorless flux-linkage (weber-ampere characteristic) measurement.
 
 Статус: **ЗАМОРОЗЕНО** с момента M1. Любые изменения имен, констант и соглашений о знаках запрещены без нового milestone.

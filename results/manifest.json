@@ -1,12 +1,50 @@
 {
+  "M2_1_1_2": {
+    "all_pass": true,
+    "checks": {
+      "bias_formula_verified": true,
+      "crossover_verified": true,
+      "exp_exact": true,
+      "exp_pole_free": true,
+      "quadrature_order2": true,
+      "rational_pole_detected": true,
+      "tests_pass": true
+    },
+    "metrics": {
+      "bias_measured": 0.025167926750725905,
+      "bias_predicted": 0.025,
+      "bias_rel_err": 0.006717070029036154,
+      "crossover_rel_err": 0.0,
+      "exp_max_rel_dev": 1.1861079495995295e-14,
+      "midpoint_ratio": 4.010481560699204,
+      "pos_sweep": {
+        "rational_none_at": [
+          1.0,
+          1.5,
+          10.0
+        ],
+        "x_grid": [
+          0.5,
+          0.9,
+          0.999,
+          1.0,
+          1.5,
+          10.0
+        ]
+      },
+      "t_cross_numeric_s": 1.2732395447351625,
+      "t_x_periods": 63.661977236758126,
+      "t_x_s": 1.2732395447351625
+    },
+    "milestone": "M2_1.1.2"
+  },
   "all_pass": true,
   "beta_per_a2_s": 0.009262626262626264,
   "checks": {
     "beta_value": true,
     "constants_frozen": true,
     "json_strict": true,
-    "names_match": true,
-    "tests_pass": true
+    "names_match": true
   },
   "constants": {
     "ALPHA_CU_PER_K": 0.00393,
@@ -33,6 +71,7 @@
     "W2_TURNS": 950,
     "W_TURNS": 196
   },
+  "current_milestone": "M2_1.1.2",
   "method_abbr_en": "CPEJIC",
   "method_abbr_ru": "ЭДжИ",
   "method_name_en": "Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)",
