@@ -66,8 +66,8 @@ $$E(t) = \underbrace{\int_0^t \big[\varepsilon_u - \varepsilon_i R_I + i_m\,\del
 **Theorem (sign convention / Теорема о знаках).** The legacy dissertation
 formula is self-consistent **only** with the inverted convention
 $\Delta_R = R_I - R(t) \le 0$. Under the mandatory convention
-$\delta_R = R_I^{-1}\text{-free } R - R_I \ge 0$ the drift contribution enters
-with $+i_m\,\delta_R$; mixing conventions flips the sign of that term. $\blacksquare$
+$\delta_R = R - R_I \ge 0$ the drift contribution enters with $+i_m\,\delta_R$;
+mixing conventions flips the sign of that term. $\blacksquare$
 
 ---
 
