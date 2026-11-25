@@ -41,9 +41,14 @@ def main():
     lines.append("| Constant | Value |")
     lines.append("|---|---|")
     for key in sorted(m["constants"]):
+        if key == "BETA_TOROID":
+            continue
         lines.append(f"| {key} | {fmt(m['constants'][key])} |")
     lines.append(f"| BETA_PER_A2_S | {m['beta_per_a2_s']:.12g} |")
-    lines.append(f"| BETA_TOROID | {fmt(m['beta_toroid'])} (placeholder; identified in sub-step 1.1.3) |")
+    lines.append(
+        f"| BETA_TOROID | {fmt(m['constants']['BETA_TOROID'])} "
+        "(placeholder; identified in sub-step 1.1.3) |"
+    )
     lines.append("")
     lines.append("## Status")
     lines.append("")
