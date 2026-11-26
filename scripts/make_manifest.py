@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Milestone manifest builder (M1 1.1.1, M2 1.1.2, M3a/M3b 1.1.3).
+"""Milestone manifest builder (M1 1.1.1, M2 1.1.2, M3a/M3b/M3c 1.1.3).
 
 Reads src/instance.py, validates the canonical method names and frozen
 problem constants (M1 checks), runs the numerical verification of
@@ -8,11 +8,20 @@ verification pipeline (ngspice flux-domain verification + series a/b + a6,
 see scripts/verify_m3a.py) and the M3b NGSolve pipelines: series-(c)
 miniaturization (scripts/verify_m3b_c.py), series-(d) radial gradient
 (scripts/verify_m3b_d.py) and series-(e) skin effect / frequency boundary
-(scripts/verify_m3b_e.py, with the results/series_e.json sidecar), and
-writes results/manifest.json as strict RFC
+(scripts/verify_m3b_e.py, with the results/series_e.json sidecar), runs the
+M3c final cross-validation (scripts/cross_validate_m3c.py: manifest-vs-npz
+spot values, theory-vs-experiment, cross-series consistency, figure-data
+sanity; full detail in the results/m3c_validation.json sidecar) and writes
+results/manifest.json as strict RFC
 8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
 "M2_1_1_2", M3a under "M3a", M3b series c/d/e under "M3b.series_c"/
-"M3b.series_d"/"M3b.series_e". Overall all_pass = M1 AND M2 AND M3a AND M3b.
+"M3b.series_d"/"M3b.series_e", M3c under "M3c". Overall all_pass = M1 AND
+M2 AND M3a AND M3b AND M3c.
+
+Manifest budget: the file must stay under 15 KB (15360 B). The small M3c
+key is therefore serialized on a single line with compact check names;
+all numeric cross-validation detail lives in results/m3c_validation.json.
+
 Appends milestone state to STATUS.log.
 
 Exit code: 0 iff all checks pass.
@@ -34,11 +43,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 
 from src import instance as inst  # noqa: E402
+import cross_validate_m3c  # noqa: E402
 import verify_theory  # noqa: E402
 import verify_m3a  # noqa: E402
 import verify_m3b_c  # noqa: E402
 import verify_m3b_d  # noqa: E402
 import verify_m3b_e  # noqa: E402
+
+MANIFEST_HARD_LIMIT_B = 15 * 1024   # 15 KB manifest budget
+
+
+def compact_m3c_block(text, m3c):
+    """Fold the multi-line M3c block onto a single line (manifest budget).
+
+    The M3c key is tiny by design (booleans + figure count + sidecar name);
+    writing it on one line saves ~70 B so the manifest stays under the
+    15 KB hard limit. All numeric detail lives in m3c_validation.json.
+    """
+    lines = text.split("\n")
+    i0 = next(i for i, l in enumerate(lines) if l.startswith('  "M3c":'))
+    depth = 0
+    i1 = None
+    for i in range(i0, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth == 0:
+            i1 = i
+            break
+    tail = "," if lines[i1].rstrip().endswith(",") else ""
+    one = ("  \"M3c\": "
+           + json.dumps(m3c, ensure_ascii=False, sort_keys=True,
+                        separators=(", ", ": "))
+           + tail)
+    lines[i0:i1 + 1] = [one]
+    return "\n".join(lines)
 
 CANONICAL_NAMES = {
     "METHOD_NAME_RU": "Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)",
@@ -144,7 +181,7 @@ def main():
 
     manifest = {
         "milestone": "M1_1.1.1",
-        "current_milestone": "M3b-e",
+        "current_milestone": "M3c",
         "method_name_ru": inst.METHOD_NAME_RU,
         "method_name_en": inst.METHOD_NAME_EN,
         "method_abbr_en": inst.METHOD_ABBR_EN,
@@ -158,19 +195,38 @@ def main():
                 "series_e": m3be_payload},
     }
 
+    # M3c (additive): final cross-validation; full numeric detail goes to
+    # the results/m3c_validation.json sidecar, only a tiny key to here.
+    m3c_payload = cross_validate_m3c.run_all()
+    m3c_own_all = bool(all(m3c_payload["checks"].values()))
+    manifest["M3c"] = {
+        "all_pass": m3c_own_all,
+        "checks": dict(m3c_payload["checks"]),
+        "figures": 6,
+        "sidecar": "m3c_validation.json",
+    }
+
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
     json_strict = payload_is_finite(manifest)
     manifest["checks"]["json_strict"] = json_strict
     m1_all = bool(all(m1.values()) and json_strict)
     all_pass = bool(m1_all and m2_all and m3_all and m3b_all and m3bd_all
-                    and m3be_all)
+                    and m3be_all and m3c_own_all)
     manifest["all_pass"] = all_pass
+    manifest["M3c"]["all_pass"] = all_pass
+    cross_validate_m3c.write_sidecar(dict(m3c_payload, all_pass=all_pass))
 
     out_path = ROOT / "results" / "manifest.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True,
+                      allow_nan=False) + "\n"
+    # Manifest budget: single-line M3c key keeps the file under 15 KB.
+    text = compact_m3c_block(text, manifest["M3c"])
+    size_b = len(text.encode("utf-8"))
+    assert size_b <= MANIFEST_HARD_LIMIT_B, \
+        f"manifest {size_b} B exceeds the 15 KB budget"
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
-        f.write("\n")
+        f.write(text)
 
     # Strict round-trip verification (RFC 8259).
     with open(out_path, "r", encoding="utf-8") as f:
@@ -205,12 +261,15 @@ def main():
                 f"f_boundary={se_['f_boundary_hz']:.1f} Hz "
                 f"max_rel_diff={se_['max_rel_diff']:.2e}\n")
         f.write("M3b-e done\n")
+        f.write(f"M3c cross-validation: all_pass={str(all_pass).lower()} figures=6\n")
+        f.write("M3c done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M3b-e", "m1_all": m1_all, "m2_all": m2_all,
+        {"milestone": "M3c", "m1_all": m1_all, "m2_all": m2_all,
          "m3_all": m3_all, "m3b_all": m3b_all, "m3bd_all": m3bd_all,
-         "m3be_all": m3be_all,
+         "m3be_all": m3be_all, "m3c_all": bool(m3c_own_all),
+         "manifest_size_b": size_b,
          "all_pass": all_pass},
         ensure_ascii=False))
     return 0 if all_pass else 1

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate REPORT.md solely from results/manifest.json (M1 + M2 + M3a)."""
+"""Generate REPORT.md solely from results/manifest.json and the strict-JSON
+sidecars (M1 + M2 + M3a + M3b-c/d/e + M3c cross-validation)."""
 import json
 from pathlib import Path
 
@@ -21,9 +22,9 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M3b-e (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d baselines")
+    lines.append("# REPORT — Milestone M3c (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d/e baselines")
     lines.append("")
-    lines.append("Generated solely from `results/manifest.json`.")
+    lines.append("Generated solely from `results/manifest.json` and the strict-JSON sidecars.")
     lines.append("")
     lines.append(f"- Current milestone: `{m.get('current_milestone', m['milestone'])}`")
     lines.append(f"- Method (EN): {m['method_name_en']}")
@@ -258,9 +259,194 @@ def main():
                 f"| {p['rel_diff']:.2e} | {str(p['within_boundary']).lower()} |")
         lines.append("")
 
+    # ---------------- M3c section (final cross-validation) ----------------
+    m3c = m.get("M3c")
+    vc = None
+    if m3c:
+        vc = json.loads((ROOT / "results" / m3c["sidecar"]).read_text(
+            encoding="utf-8"))
+        lines.append("## M3c checks (sub-step 1.1.3, final cross-validation)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("x1_manifest_vs_npz", "x2_theory_vs_experiment",
+                     "x3_cross_series", "x4_figure_data_sane"):
+            lines.append(check_row(name, m3c["checks"][name]))
+        lines.append("")
+        x1 = vc["x1_manifest_vs_npz"]["spots"]
+        lines.append("### x1 spot values (recomputed from npz vs manifest/sidecar)")
+        lines.append("")
+        lines.append("| Spot | recomputed | reference | rel diff |")
+        lines.append("|---|---|---|---|")
+        for name in ("series_c_dev_pct_s0.03", "series_c_dev_pct_s1",
+                     "series_d_R_FEM_120s"):
+            sp = x1[name]
+            lines.append(f"| {name} | {sp['npz']:.9g} | {sp['manifest']:.9g} "
+                         f"| {sp['rel_diff']:.2e} |")
+        spe = x1["series_e_ratio_fem_6400Hz"]
+        lines.append(f"| series_e_ratio_fem_6400Hz | {spe['npz_profile']:.9g} "
+                     f"| {spe['sidecar']:.9g} | {spe['rel_diff']:.2e} "
+                     f"(tol {spe['tolerance']:.0e}, P1 profile) |")
+        lines.append("")
+        x2 = vc["x2_theory_vs_experiment"]["sub"]
+        lines.append("### x2 theory vs experiment")
+        lines.append("")
+        lines.append("| Item | Value |")
+        lines.append("|---|---|")
+        a_ = x2["a_bias_formula"]
+        lines.append(f"| rational log-bias rel err (M2 formula) "
+                     f"| {a_['rel_err_recomputed']:.3e} (< 1%) |")
+        b_ = x2["b_exp_pole_free_series_c"]
+        lines.append(f"| series_c exp max rel dev (iso-drift) "
+                     f"| {b_['exp_max_rel_dev_iso']:.2e} (< 1e-6) |")
+        c_ = x2["c_cooling_share_series_d"]
+        lines.append(f"| series_d cooling share / Bi "
+                     f"| {c_['cooling_share_pct']:.3f}% / {c_['Bi']:.2e} "
+                     "(> 90%, Bi << 1) |")
+        d_ = x2["d_lowf_expansion_series_e"]
+        lines.append(f"| series_e low-f 1+x_a^4/48 vs FEM at 50 Hz "
+                     f"| abs diff {d_['abs_diff']:.2e} (<= 1e-6) |")
+        lines.append("")
+        x3 = vc["x3_cross_series"]["sub"]
+        lines.append("### x3 cross-series consistency")
+        lines.append("")
+        lines.append("| Item | Value |")
+        lines.append("|---|---|")
+        a3 = x3["a_beta_toroid"]
+        lines.append(f"| beta_toroid (derived geo vs series_c s=1) "
+                     f"| rel diff {a3['rel_diff']:.2e} |")
+        b3 = x3["b_RI_scaling_10_over_s"]
+        worst_ri = max(v["rel_diff"] for v in b3["spots"].values())
+        lines.append(f"| R_I(s) = 10/s at all scales "
+                     f"| worst rel diff {worst_ri:.2e} |")
+        c3 = x3["c_f_boundary_scaling"]
+        lines.append(f"| f_boundary toroid/wire vs (a_wire/a_tor)^2 "
+                     f"| rel diff {c3['rel_diff']:.2e} |")
+        lines.append("")
+        x4 = vc["x4_figure_data_sane"]["sub"]
+        b4 = x4["b_finite_except_documented_poles"]
+        c4 = x4["c_psi_loops_closed"]
+        lines.append("### x4 figure data sanity")
+        lines.append("")
+        lines.append(f"- Arrays non-empty: {x4['a_all_arrays_nonempty']['n_arrays']}/"
+                     f"{x4['a_all_arrays_nonempty']['n_arrays']} "
+                     f"({str(x4['a_all_arrays_nonempty']['pass']).lower()})")
+        for k, v in b4["pole_pattern_check"].items():
+            lines.append(f"- documented pole `{k}`: first non-finite index "
+                         f"{v['first_nonfinite_index']} "
+                         f"(documented step {v['documented_first_none_step']}), "
+                         f"pattern {str(v['pass']).lower()}")
+        lines.append(f"- psi-i loop closure worst rel = {c4['worst_rel']:.2e} "
+                     f"(tol {c4['tolerance_rel']:.0e}, implied by the S1 "
+                     f"0.5% current-match budget)")
+        lines.append("")
+
+    # ---------------- Sub-step 1.1.3 summary ----------------
+    if m3c:
+        pa = m["M3a"]["points"]
+        tags_sorted = sorted(pa, key=lambda s: pa[s]["drift_pct"])
+        lo, hi = tags_sorted[0], tags_sorted[-1]
+        a6 = m["M3a"]["a6"]
+        sb = m["M3a"]["series_b"]
+        sc = m["M3b"]["series_c"]["scales"]
+        sd = m["M3b"]["series_d"]
+        se_m = m["M3b"]["series_e"]
+        lines.append("## Sub-step 1.1.3 summary (series a-e)")
+        lines.append("")
+        lines.append(f"**Series (a) — ngspice flux-domain baseline.** All "
+                     f"{len(pa)} drift points pass the S1 readback checks "
+                     f"(current dev ~{m['M3a']['points'][lo]['current_rel_dev_pct']:.1e}%, "
+                     f"voltage ~{m['M3a']['points'][lo]['voltage_rel_dev_pct']:.1e}%, "
+                     f"flux ~{m['M3a']['points'][lo]['flux_rel_dev_pct']:.1e}% of PSI_M_WB) "
+                     f"and the S2 oracle budget: |oracle| <= 0.01% at every point "
+                     f"(chain floor psi_r = {m['M3a']['chain_floor_pct']['psi_r']:.2e}%, "
+                     f"psi_m = {m['M3a']['chain_floor_pct']['psi_m']:.2e}%). The naive "
+                     f"psi_r error grows linearly with drift, "
+                     f"{abs(pa[lo]['naive_psi_r_pct']):.2e}% at "
+                     f"{pa[lo]['drift_pct']:g}% to {abs(pa[hi]['naive_psi_r_pct']):.3f}% "
+                     f"at {pa[hi]['drift_pct']:g}%, matching the closed-form prediction "
+                     f"within the factor-5 order budget. In a6 (second scale, 30 s) the "
+                     f"blind exponential integrator tracks R_true to "
+                     f"{a6['max_rel_r_err']:.1e} relative and cuts the flux error by "
+                     f"{a6['a6_flux_reduction_pct']:.1f}% (>= 90% budget). Series (b) shows "
+                     f"the rational scheme hits its pole at x >= 1 (first None at step 1) "
+                     f"and diverges approaching it from below (max log bias "
+                     f"{sb['rat_max_log_bias']['0.999']:.0f} at N_R = 0.999), while the "
+                     f"exponential scheme stays finite with bias <= "
+                     f"{max(sb['exp_max_log_bias'].values()):.1e}.")
+        lines.append("")
+        lines.append(f"**Series (c) — miniaturization.** At fixed magnetic geometry and "
+                     f"mass scale s in {{1, 0.3, 0.1, 0.03}} the adiabatic number grows "
+                     f"Ad = {sc[0]['Ad']:.2f} -> {sc[-1]['Ad']:.1f} (tau_c ~ s at the fixed "
+                     f"window) and the lumped-vs-FEM deviation rises "
+                     f"{sc[0]['dev_pct']:.2f}% -> {sc[-1]['dev_pct']:.2f}%, approaching the "
+                     f"hard cap {m['M3b']['series_c']['dev_cap_pct']:.3f}% = 1 - 1/1.05; the "
+                     f"exponential integrator stays exact in iso-drift to "
+                     f"{m['M3b']['series_c']['exp_max_rel_dev_iso']:.1e} while the rational "
+                     f"scheme poles at step 1 for s = 0.03 fixed current (x = "
+                     f"{sc[-1]['x_fixed']:.3f}).")
+        lines.append("")
+        lines.append(f"**Series (d) — radial gradient vs cooling.** At full mass with "
+                     f"natural convection (h = 10 W/m^2K, Bi = {sd['Bi']:.1e}) the lumped "
+                     f"adiabatic model deviates from FEM by up to {sd['dev_max_pct']:.2f}% "
+                     f"(inside the [1%, 20%] band), of which "
+                     f"{sd['cooling_share_pct']:.3f}% is due to neglected cooling and only "
+                     f"{sd['dev_gradient_pct']:.4f}% to the radial temperature gradient: at "
+                     f"this Biot number the lumped CPEJIC error is a COOLING error, not a "
+                     f"gradient error. One frozen 50 Hz cycle gives gamma_pr = "
+                     f"{sd['gamma_pr']:.3f} (CPEJIC overestimates R, so its flux error is "
+                     f"~72% below the naive one).")
+        lines.append("")
+        lines.append(f"**Series (e) — skin-effect boundary.** The harmonic FEM on the "
+                     f"canonical 0.5 mm wire matches the Bessel reference to <= "
+                     f"{se_m['max_rel_diff']:.1e} at all four frequencies, the low-frequency "
+                     f"limit 1 + x_a^4/48 is verified at 50 Hz, and the validity boundary "
+                     f"x_a <= 0.3 lies between 400 and 1600 Hz: f_boundary = "
+                     f"{se_m['f_boundary_hz']:.1f} Hz (canonical wire), "
+                     f"{vc['x3_cross_series']['sub']['c_f_boundary_scaling']['f_boundary_toroid_hz']:.0f} Hz "
+                     f"(toroid wire, 1/a^2 scaling).")
+        lines.append("")
+        lines.append("### Figures (results/figs/)")
+        lines.append("")
+        for fname, caption in (
+            ("fig_psi_i_loop.png", "psi-i loops at 1% drift: naive vs oracle vs true"),
+            ("fig_R_t_schemes.png", "series d: R(t) FEM vs lumped adiabatic vs with cooling"),
+            ("fig_gamma_pr_vs_drift.png", "series a: |naive psi_r error| vs drift + oracle floor"),
+            ("fig_NR_pole.png", "series b: rational log bias vs N_R, pole at N_R = 1"),
+            ("fig_mini_scaling.png", "series c: dev % and Ad vs mass scale s"),
+            ("fig_skin_ratio.png", "series e: R_ac/R_dc - 1 vs f, FEM + Bessel + boundary"),
+        ):
+            lines.append(f"- `results/figs/{fname}` — {caption}")
+            lines.append("")
+            lines.append(f"  ![{fname}](results/figs/{fname})")
+            lines.append("")
+        lines.append("### Documented caveats (honesty notes, see docs/experiment.md)")
+        lines.append("")
+        lines.append("- **psi_m symmetry degeneracy (series a):** with a pure-fundamental "
+                     "drive the centered R-mismatch integral vanishes at the peak by "
+                     "symmetry, so naive == oracle on psi_m for every drift; a property of "
+                     "the protocol, documented rather than worked around.")
+        lines.append(f"- **c3 cap adjustment (series c):** dev <= 1 - 1/1.05 = "
+                     f"{m['M3b']['series_c']['dev_cap_pct']:.3f}% is a hard cap (T >= Tamb "
+                     "implies R_eff >= R_I), so the literal 'dev(s=0.03) > 5%' sub-threshold "
+                     "is unreachable; replaced by 'within 5% of the cap' (achieved "
+                     f"{sc[-1]['dev_pct']:.2f}%).")
+        lines.append(f"- **D1 current correction (series d):** the master plan's i = 5 A "
+                     f"would give thermal runaway; I0 = {sd['i0_a']:.4f} A gives an exact "
+                     "20% adiabatic drift target at 120 s instead.")
+        lines.append("- **E1 x_a sqrt(2) correction (series e):** the master plan's skin "
+                     "numbers used delta = sqrt(1/(omega*mu0*sigma)) and are sqrt(2) too "
+                     "large for the last three entries; only its 50 Hz value matches.")
+        lines.append("- **A_z formulation correction (series e):** the flat operator "
+                     "(1/mu)(A'' + A'/r) + j*omega*sigma*A = 0 (potential along the "
+                     "current, J0 profile) is the correct straight-wire problem; the "
+                     "master plan's 'A_phi' label with -A/r^2 is a different physical "
+                     "problem from which the E3 formula does not follow.")
+        lines.append("")
+
     lines.append("## Status")
     lines.append("")
-    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a AND M3b)")
+    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a AND M3b AND M3c)")
     lines.append("")
     lines.append(f"STATUS={'PASS' if m['all_pass'] else 'FAIL'}")
     lines.append("")

@@ -382,3 +382,77 @@ formulation note are in results/series_e.json (strict JSON) and
 results/trajectories_m3b_e.npz; the manifest carries only the compact
 payload (flags + f_boundary_hz + max_rel_diff + sidecar filename) to stay
 under the 15 KB budget.
+
+## 10. M3c cross-validation and figures (final, sub-step 1.1.3)
+
+`scripts/cross_validate_m3c.py` re-derives stored results from the raw
+artifacts (manifest + sidecars + npz trajectories; no experiment is
+re-run) and writes `results/m3c_validation.json` (strict JSON). Four
+checks, each a boolean flag in the manifest key `M3c`:
+
+- **x1_manifest_vs_npz** — manifest scalars vs values recomputed from the
+  npz arrays, rel tol 1e-6: series_c dev_pct at s=0.03 and s=1.0
+  (`max_t |R_eff-R_lump|/R_lump` from trajectories_m3b_c.npz), series_d
+  R_FEM_120s (last sample of R_eff_fine in trajectories_m3b_d.npz). The
+  series_e ratio at 6400 Hz is recomputed from the stored P1 A(r)
+  profiles via the documented moment formulas (I = 2*pi*(-j*w*sigma)*int
+  A r dr, P = pi*L_z*w^2*sigma*int |A|^2 r dr); this inherits the P1
+  projection accuracy of the stored profiles, so its tolerance is 1e-4
+  (measured ~1.1e-5) while the authoritative ratio used the dense P2 mass
+  matrix. All spot values are recorded in the sidecar.
+- **x2_theory_vs_experiment** — docs/theory.md vs measured:
+  (a) rational log-bias formula (beta^2*dt/2)*int i^4 dt vs M2
+  bias_measured (rel err 0.67% < 1%, re-verified from the manifest);
+  (b) series_c exp_max_rel_dev_iso = 6.2e-12 < 1e-6 (pole-free theorem);
+  (c) series_d cooling_share = 99.996% > 90% with Bi = 6.2e-4 << 1;
+  (d) series_e low-f expansion 1 + x_a^4/48 vs FEM ratio at 50 Hz, abs
+  diff < 1e-6.
+- **x3_cross_series** — beta_toroid (derived_geometry.json) equals the
+  series_c s=1.0 beta; R_I(s) = 10/s at all four scales (rel tol 1e-9);
+  f_boundary toroid/wire ratio equals (a_wire/a_toroid)^2 within 1e-6.
+- **x4_figure_data_sane** — every npz array is non-empty and finite
+  EXCEPT the documented rational-pole arrays (s*.rat_fixed with manifest
+  rational_none_step_fixed != None), whose NaN pattern must start exactly
+  at the recorded pole step and persist to the end of the record — the
+  stored NaNs are the measured pole signature itself, not corruption; any
+  other non-finite value fails. Psi-i loops (all 7 drift points x 3
+  estimators) close: |psi_c[0]-psi_c[-1]| <= 1e-4 * max|psi_c| (worst
+  measured 4.3e-6), a bound implied by the S1 current-match budget of
+  0.5% and far above the documented quadrature residual (~1e-8 Wb).
+
+Figures: `scripts/make_plots_m3c.py` exports exactly six PNGs to
+results/figs/ (committed deliverables; deterministic plotting contract:
+MPLCONFIGDIR = repo/.mplconfig, Agg, dpi=120, figsize=(8.4,5.8) ~
+1008x696 px, constrained_layout, titles <= 40 chars and legend labels
+<= 20 chars enforced by assert, axis labels with units, no manual bbox/xy
+tweaking). Data come from the npz/sidecar artifacts only; the sole
+recomputed quantity is the analytic ground-truth flux curve
+bh_curve.lambda_true_vec for the "true" psi-i loop (closed-form
+evaluation, not an experiment re-run):
+
+| Figure | Content | Source |
+|---|---|---|
+| results/figs/fig_psi_i_loop.png | series a d100 (drift 1%): psi-i loops naive/oracle/true | trajectories_m3a.npz + analytic true curve |
+| results/figs/fig_R_t_schemes.png | series d R(t): FEM vs lumped adiabatic vs lumped with cooling, 0..120 s | trajectories_m3b_d.npz |
+| results/figs/fig_gamma_pr_vs_drift.png | series a: \|naive psi_r error\| vs drift % (7 pts) + oracle floor line | manifest M3a.points / chain_floor_pct |
+| results/figs/fig_NR_pole.png | series b: rational log bias vs N_R (0.5/0.9/0.999) + pole at N_R=1 + exp bias | manifest M3a.series_b |
+| results/figs/fig_mini_scaling.png | series c: dev % and Ad vs mass scale s (twin y-axes) | manifest M3b.series_c.scales |
+| results/figs/fig_skin_ratio.png | series e: R_ac/R_dc - 1 vs f (log-log), FEM markers + Bessel line + x_a=0.3 boundary at 1568.5 Hz | results/series_e.json |
+
+Manifest budget note: results/manifest.json is hard-capped at 15 KB
+(15360 B). The M3c key is tiny by design (booleans + figures count +
+sidecar filename) and `scripts/make_manifest.py` serializes it on a
+single line with compact check names so the file stays under the limit;
+all numeric cross-validation detail lives in
+results/m3c_validation.json. Overall all_pass = M1 AND M2 AND M3a AND
+M3b AND M3c.
+
+Reproducibility note: `scripts/make_manifest.py` re-runs the full pipeline
+on every invocation. The numpy-side artifacts (series a/b/a6, series e
+dense block solve) are bitwise reproducible under OMP_NUM_THREADS=1 /
+OPENBLAS_NUM_THREADS=1; the NGSolve sparse-solve scalars (series c/d:
+Reff_60s, T_max, dev_pct, R_FEM_120s, ...) fluctuate in their trailing
+digits between runs (relative drift <= ~1e-9 for the reported scalars;
+near-zero quantities such as c2_dt_diff_K are differences of nearly equal
+fields and may wobble more relatively) — solver noise, far below every
+pass threshold and below the x1 cross-validation tolerance of 1e-6.
