@@ -273,7 +273,7 @@
     "W2_TURNS": 950,
     "W_TURNS": 196
   },
-  "current_milestone": "M3_1.1.3",
+  "current_milestone": "M3a",
   "method_abbr_en": "CPEJIC",
   "method_abbr_ru": "ЭДжИ",
   "method_name_en": "Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)",

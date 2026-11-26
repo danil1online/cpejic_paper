@@ -2,7 +2,7 @@
 
 Generated solely from `results/manifest.json`.
 
-- Current milestone: `M3_1.1.3`
+- Current milestone: `M3a`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`

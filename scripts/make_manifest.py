@@ -115,7 +115,7 @@ def main():
 
     manifest = {
         "milestone": "M1_1.1.1",
-        "current_milestone": "M3_1.1.3",
+        "current_milestone": "M3a",
         "method_name_ru": inst.METHOD_NAME_RU,
         "method_name_en": inst.METHOD_NAME_EN,
         "method_abbr_en": inst.METHOD_ABBR_EN,
