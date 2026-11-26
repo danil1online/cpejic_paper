@@ -1,8 +1,8 @@
-# REPORT — Milestone M3b-c (sub-step 1.1.3), includes M1 + M2 + M3a baselines
+# REPORT — Milestone M3b-d (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c baselines
 
 Generated solely from `results/manifest.json`.
 
-- Current milestone: `M3b-c`
+- Current milestone: `M3b-d`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`
@@ -138,6 +138,23 @@ Generated solely from `results/manifest.json`.
 | 0.3 | 0.02686 | 33.3333 | 1.2669e-02 | 0.25335 | 14.2607 | 4.207 | 3.654 | 1.8070e-02 | null | 295.983 | 7.20 |
 | 0.1 | 0.00895 | 100.0000 | 1.1402e-01 | 0.08445 | 4.7536 | 12.622 | 4.384 | 1.6263e-01 | null | 294.034 | 7.33 |
 | 0.03 | 0.00269 | 333.3333 | 1.2669e+00 | 0.02534 | 1.4261 | 42.074 | 4.643 | 1.8070e+00 | 1 | 293.341 | 7.52 |
+
+## M3b series (d) checks (sub-step 1.1.3, lumped-vs-FEM radial gradient)
+
+| Check | Result |
+|---|---|
+| d1_setup | PASS |
+| d2_mesh_convergence | PASS |
+| d3_dev_band | PASS |
+| d3_flux_reported | PASS |
+| d4_decomposition | PASS |
+
+- Setup (documented correction of the master plan's 5 A): I0 = 1.1544 A (20% adiabatic drift at 120 s), tau_c = 237.68 s, Ad = 0.505, Bi = 6.23e-04 (h = 10 W/m^2K natural convection)
+- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): 1.01e-12
+- Deviation vs CPEJIC adiabatic: max 3.680% (at 120 s: 3.680%), band [1%, 20%]
+- Decomposition: cooling share 100.00% (3.680%) vs radial gradient 0.0006% - at h = 10 the lumped error is dominated by neglected cooling, NOT by the radial gradient
+- Gradients at 120 s: DeltaT_radial = 0.0252 K, DeltaT_axial = -7.95e-08 K
+- Flux relevance (one frozen 50 Hz cycle at t_end): R_FEM(120 s) = 11.5584 Ohm, psi_r errors naive/CPEJIC/oracle = -0.8253/0.2339/-1.70e-14 % of PSI_R_WB, gamma_pr = 0.283
 
 ## Status
 

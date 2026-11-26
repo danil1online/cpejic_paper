@@ -5,11 +5,12 @@ Reads src/instance.py, validates the canonical method names and frozen
 problem constants (M1 checks), runs the numerical verification of
 docs/theory.md (M2 checks) and the full unit test suite, runs the M3a
 verification pipeline (ngspice flux-domain verification + series a/b + a6,
-see scripts/verify_m3a.py) and the M3b series-(c) NGSolve miniaturization
-pipeline (see scripts/verify_m3b_c.py), and writes results/manifest.json as
-strict RFC 8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results
-live under "M2_1_1_2", M3a under "M3a", M3b series c under "M3b.series_c".
-Overall all_pass = M1 AND M2 AND M3a AND M3b.
+see scripts/verify_m3a.py) and the M3b NGSolve pipelines: series-(c)
+miniaturization (scripts/verify_m3b_c.py) and series-(d) radial gradient
+(scripts/verify_m3b_d.py), and writes results/manifest.json as strict RFC
+8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
+"M2_1_1_2", M3a under "M3a", M3b series c/d under "M3b.series_c"/
+"M3b.series_d". Overall all_pass = M1 AND M2 AND M3a AND M3b.
 Appends milestone state to STATUS.log.
 
 Exit code: 0 iff all checks pass.
@@ -30,6 +31,7 @@ from src import instance as inst  # noqa: E402
 import verify_theory  # noqa: E402
 import verify_m3a  # noqa: E402
 import verify_m3b_c  # noqa: E402
+import verify_m3b_d  # noqa: E402
 
 CANONICAL_NAMES = {
     "METHOD_NAME_RU": "Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)",
@@ -121,9 +123,14 @@ def main():
     np.savez_compressed(ROOT / "results" / "trajectories_m3b_c.npz", **npz_b)
     m3b_all = bool(m3b_payload["all_pass"])
 
+    # M3b series (d): lumped-vs-FEM radial gradient at full mass.
+    m3bd_payload, npz_bd = verify_m3b_d.run_all()
+    np.savez_compressed(ROOT / "results" / "trajectories_m3b_d.npz", **npz_bd)
+    m3bd_all = bool(m3bd_payload["all_pass"])
+
     manifest = {
         "milestone": "M1_1.1.1",
-        "current_milestone": "M3b-c",
+        "current_milestone": "M3b-d",
         "method_name_ru": inst.METHOD_NAME_RU,
         "method_name_en": inst.METHOD_NAME_EN,
         "method_abbr_en": inst.METHOD_ABBR_EN,
@@ -133,14 +140,14 @@ def main():
         "checks": dict(m1),
         "M2_1_1_2": m2_payload,
         "M3a": m3_payload,
-        "M3b": {"series_c": m3b_payload},
+        "M3b": {"series_c": m3b_payload, "series_d": m3bd_payload},
     }
 
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
     json_strict = payload_is_finite(manifest)
     manifest["checks"]["json_strict"] = json_strict
     m1_all = bool(all(m1.values()) and json_strict)
-    all_pass = bool(m1_all and m2_all and m3_all and m3b_all)
+    all_pass = bool(m1_all and m2_all and m3_all and m3b_all and m3bd_all)
     manifest["all_pass"] = all_pass
 
     out_path = ROOT / "results" / "manifest.json"
@@ -169,11 +176,19 @@ def main():
                 f"Ad_s003={sc['scales'][-1]['Ad']:.2f} "
                 f"c2_dt_diff_K={sc['c2_dt_diff_K']:.2e}\n")
         f.write("M3b-c done\n")
+        sd = m3bd_payload
+        f.write("M3b-d NGSolve radial-gradient series: "
+                f"all_pass={str(m3bd_all).lower()} "
+                f"dev_max={sd['dev_max_pct']:.3f}% "
+                f"cooling_share={sd['cooling_share_pct']:.2f}% "
+                f"gamma_pr={sd['gamma_pr']:.3f}\n")
+        f.write("M3b-d done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M3b-c", "m1_all": m1_all, "m2_all": m2_all,
-         "m3_all": m3_all, "m3b_all": m3b_all, "all_pass": all_pass},
+        {"milestone": "M3b-d", "m1_all": m1_all, "m2_all": m2_all,
+         "m3_all": m3_all, "m3b_all": m3b_all, "m3bd_all": m3bd_all,
+         "all_pass": all_pass},
         ensure_ascii=False))
     return 0 if all_pass else 1
 

@@ -21,7 +21,7 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M3b-c (sub-step 1.1.3), includes M1 + M2 + M3a baselines")
+    lines.append("# REPORT — Milestone M3b-d (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c baselines")
     lines.append("")
     lines.append("Generated solely from `results/manifest.json`.")
     lines.append("")
@@ -181,6 +181,40 @@ def main():
                 f"| {sc['tau_c_s']:.4f} | {sc['Ad']:.3f} | {sc['dev_pct']:.3f} "
                 f"| {sc['x_fixed']:.4e} | {fmt(sc['rational_none_step_fixed'])} "
                 f"| {sc['T_max_60s_K']:.3f} | {sc['T_gradient_60s_K_per_m']:.2f} |")
+        lines.append("")
+
+    # ---------------- M3b section (series d) ----------------
+    m3bd = m.get("M3b", {}).get("series_d")
+    if m3bd:
+        dd = m3bd["checks"]
+        lines.append("## M3b series (d) checks (sub-step 1.1.3, lumped-vs-FEM radial gradient)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("d1_setup", "d2_mesh_convergence", "d3_dev_band",
+                     "d3_flux_reported", "d4_decomposition"):
+            lines.append(check_row(name, dd[name]))
+        lines.append("")
+        lines.append(f"- Setup (documented correction of the master plan's 5 A): "
+                     f"I0 = {m3bd['i0_a']:.4f} A (20% adiabatic drift at 120 s), "
+                     f"tau_c = {m3bd['tau_c_s']:.2f} s, Ad = {m3bd['Ad']:.3f}, "
+                     f"Bi = {m3bd['Bi']:.2e} (h = 10 W/m^2K natural convection)")
+        lines.append(f"- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): "
+                     f"{m3bd['mesh_conv_rel']:.2e}")
+        lines.append(f"- Deviation vs CPEJIC adiabatic: max {m3bd['dev_max_pct']:.3f}% "
+                     f"(at 120 s: {m3bd['dev_120s_pct']:.3f}%), band [1%, 20%]")
+        lines.append(f"- Decomposition: cooling share {m3bd['cooling_share_pct']:.2f}% "
+                     f"({m3bd['dev_cooling_pct']:.3f}%) vs radial gradient "
+                     f"{m3bd['dev_gradient_pct']:.4f}% - at h = 10 the lumped error is "
+                     f"dominated by neglected cooling, NOT by the radial gradient")
+        lines.append(f"- Gradients at 120 s: DeltaT_radial = {m3bd['DeltaT_radial_120s_K']:.4f} K, "
+                     f"DeltaT_axial = {m3bd['DeltaT_axial_120s_K']:.2e} K")
+        lines.append(f"- Flux relevance (one frozen 50 Hz cycle at t_end): "
+                     f"R_FEM(120 s) = {m3bd['R_FEM_120s']:.4f} Ohm, "
+                     f"psi_r errors naive/CPEJIC/oracle = "
+                     f"{m3bd['psi_r_naive_pct']:.4f}/{m3bd['psi_r_cpejic_pct']:.4f}/"
+                     f"{m3bd['psi_r_oracle_pct']:.2e} % of PSI_R_WB, "
+                     f"gamma_pr = {m3bd['gamma_pr']:.3f}")
         lines.append("")
 
     lines.append("## Status")

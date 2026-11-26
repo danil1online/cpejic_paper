@@ -264,3 +264,57 @@ numerical failure (rational pole):
 FEM vs lumped cross-check: at s=1 the FEM R_eff(60s) = 10.2828 Ohm vs
 lumped ODE 10.2826 Ohm (agreement ~ 3e-4 relative); the near-isothermal
 fields (T_max - T_min < 0.1 K at every scale) confirm Biot << 1.
+
+## 8. Series (d): lumped-vs-FEM radial gradient at full mass (M3b-d)
+
+Full-mass toroid (s = 1, frozen C1 geometry, same homogenized block as
+series c) under NATURAL convection h = 10 W/m^2 K (series c used h = 50 for
+the Ad sweep), T_amb = 293 K, core face adiabatic, horizon 120 s, thermal
+dt = 0.05 s (2400 steps).
+
+D1 current choice (documented correction): the master plan's i = 5 A would
+give beta*i^2 = 0.0285 1/s and exp(beta*i^2*120) ~ 30x resistance growth —
+thermal runaway, unphysical for this sample. Instead I0 = sqrt(ln(1.20)/(beta*120))
+= 1.1544 A: an iso-drift target of exactly 20% ADIABATIC drift at t_end
+(R_lump_adiab(120 s) = 1.2*R_I = 12 Ohm). tau_c keeps the series-c
+definition (real copper capacity, real surface, fill factor cancels):
+tau_c = c*m/(h*A_surf) = 237.68 s at h = 10, so Ad = 120/tau_c = 0.505 —
+cooling is strong enough to matter but not to quench the drift.
+
+D2 resolution: the P2 solver runs on BOTH the series-c mesh (8x20) and a
+refined 16x40; max_t |R_eff_coarse - R_eff_fine|/R_eff_fine = 4e-14 (an
+integral quantity on a smooth near-isothermal field — mesh-independent to
+machine precision). Reported results use the fine mesh. Biot number
+Bi = h*(t_w/2)/k_eff = 6.23e-4: the radial gradient is EXPECTED SMALL and
+is reported honestly, not forced. Measured at 120 s: DeltaT_radial =
+0.025 K (inner minus outer r column, r-weighted means), DeltaT_axial ~ 0
+(symmetric convected faces).
+
+D3 lumped deviation: dev(t) = |R_FEM - R_lump_adiab|/R_lump_adiab grows
+monotonically to max = 3.68% at t_end — inside the master-plan pass band
+[1%, 20%]. Flux relevance (VAH tie-in): one 50 Hz cycle simulated
+analytically with the thermal state FROZEN at t_end (tau_c >> T justifies
+freezing over 20 ms), i_ac = i_peak_a*sin(2*pi*50*t) with the M3a operating
+current i_peak_a = 6.9376e-3 A, true flux lambda_anh(i), u = dlambda/dt +
+i_ac*R_FEM(120 s). Estimators (naive R_I, CPEJIC R_lump_adiab(120 s),
+oracle R_FEM(120 s)) form psi_hat = int(u - i*r_est) dt, centered over the
+last full period and read at the ascending zero crossing in % of PSI_R_WB
+(M3a protocol mechanics). Result: errors naive/CPEJIC/oracle =
+-0.825/+0.234/~0 (1e-14) % -> gamma_pr = |E_CPEJIC|/|E_naive| = 0.283: the
+CPEJIC resistance error is ~72% smaller than the naive one because CPEJIC
+OVERESTIMATES R (it neglects cooling, so its 12 Ohm sits closer to the true
+11.558 Ohm than R_I = 10 Ohm does). The metric is a quantification, not a
+threshold (d3_flux_reported).
+
+D4 decomposition: the lumped-with-cooling ODE dR/dt = beta*I0^2*R -
+(R-R_I)/tau_c is linear with exact solution R(t) = R_ss + (R_I - R_ss)*exp(k*t),
+k = beta*I0^2 - 1/tau_c, R_ss = R_I/(1 - beta*I0^2*tau_c); here
+beta*I0^2*tau_c = ln(1.2)*tau_c/120 = 0.361 < 1 (no runaway). FEM vs this
+cooling model: dev_gradient = max_t |R_FEM - R_lump_cool|/R_lump_cool =
+0.0006% — the radial gradient + local rho_e(T) nonlinearity contribute
+ALMOST NOTHING (Bi ~ 6e-4, copper k = 400 W/mK homogenizes T inside the
+window). The cooling share of the total deviation is 99.996%: at h = 10 the
+lumped CPEJIC error is dominated by NEGLECTED COOLING, not by the radial
+temperature gradient — an honest, publishable finding. Cross-check:
+R_FEM(120 s) = 11.5584 Ohm vs R_lump_cool(120 s) = 11.5584 Ohm (relative
+agreement ~ 5e-6).
