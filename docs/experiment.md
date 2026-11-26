@@ -318,3 +318,67 @@ lumped CPEJIC error is dominated by NEGLECTED COOLING, not by the radial
 temperature gradient — an honest, publishable finding. Cross-check:
 R_FEM(120 s) = 11.5584 Ohm vs R_lump_cool(120 s) = 11.5584 Ohm (relative
 agreement ~ 5e-6).
+
+## 9. Series (e): skin effect / frequency validity boundary (M3b-e)
+
+Isolated straight round copper wire, radius a = 0.5 mm (CANONICAL per
+theory section 6; the derived toroid wire diameter d_wire = 408.6 um is
+reported as a secondary note), sigma = 1/1.72e-8 S/m, mu = mu0, I0 = 1 A,
+f in {50, 400, 1600, 6400} Hz. Straight-wire idealization: toroid curvature
+a/R_w ~ 0.008 is negligible, so the potential A(r) is z-independent and the
+problem is exactly 1D in r on [0, a] (true 1D NGSolve mesh, P2, graded with
+element-width ratio 0.85 toward r=a; n = 40 elements). No surrounding air:
+the total current is imposed by normalizing A(a) = 1 to I0 (the ratio is
+amplitude-independent by linearity).
+
+Formulation (documented correction of the master plan's wording): for a
+straight wire carrying axial current the relevant potential is the one ALONG
+the wire (A_z in local straight-wire coordinates; this component is A_phi on
+the toroid) and satisfies the FLAT operator
+
+    (1/mu0)*(A'' + A'/r) + j*omega*sigma*A = 0,   A finite at r=0, A(a) = A_s,
+
+with solution A ~ J0(kr), k^2 = +j*omega*mu0*sigma, i.e. the standard
+reference R_ac/R_dc = Re[(z/2)*J0(z)/J1(z)], z = k*a (scipy.special.jv).
+The master plan's "A_phi" label with operator A''+A'/r - A/r^2 is the
+cylindrical phi-component of curl-curl: a DIFFERENT physical problem
+(azimuthal currents, J1-like profile) from which the E3 formula does NOT
+follow. The FEM profile was verified against J0(kr) node-by-node (P1
+projection; this build has no point evaluation).
+
+Implementation (e2_impl = "complex", harmonic — NOT time-domain): this
+NGSolve 6.2 build has no complex form language (`bf += <complex expr>` fails
+with a TypeError in __iadd__), so the real/imag split A = a + j*b is solved
+as a real block system [[M_a, M_b], [-M_b, M_a]] with M_a = int (1/mu0)
+phi_i' phi_j' r dr and M_b = int omega*sigma phi_i phi_j r dr, assembled on
+two copies of H1^2 via ProductSpace; the Dirichlet value A(a) = 1 (axis
+natural) is imposed manually on the dense numpy matrix (vertex dofs 0..n of
+the hierarchical P2 space; n+1..2n are bubbles — verified by projecting
+single-dof fields onto P1). Per frequency: I = 2*pi*(-j*omega*sigma)*int A r dr
+(first moment), scale A by I0/I, time-averaged loss P = pi*L_z*omega^2*sigma
+* int |A|^2 r dr (SECOND moment via the dense mass-with-r matrix; p_avg =
+(1/2)*rho_e*|J|^2 with J = -j*omega*sigma*A), R_ac = 2*P/I0^2, R_dc =
+L_z/(sigma*pi*a^2) = 4.380e-5 Ohm for L_z = 2 mm (ratio is L-independent).
+
+Results: FEM vs Bessel rel diff <= 5.2e-11 at all four frequencies (far
+below the <1% / <5% thresholds); mesh convergence n=40 vs n=80 at 6400 Hz:
+rel diff 6.5e-13 (< 1e-4). Low-frequency limit verified: ratio_fem(50 Hz) =
+1 + x_a^4/48 to < 1e-4, with the master plan's coefficient 1/48 CORRECT as
+stated (expanding in |z| = |k*a| = sqrt(2)*x_a instead gives the equivalent
+1/192 of |z|^4). Skin numbers x_a = a/delta(f) = 0.05356 / 0.15150 / 0.30300
+/ 0.60600 at 50/400/1600/6400 Hz (delta(50 Hz) = 9.335 mm). NOTE: the master
+plan's expected x_a {0.054, 0.214, 0.428, 0.856} is sqrt(2) too large for
+the last three entries (it used delta = sqrt(1/(omega*mu0*sigma)), missing
+the factor 2 in the skin-depth formula); only the 50 Hz value matches.
+
+Boundary marking (E4): x_a <= 0.3 holds at 50 and 400 Hz and fails at 1600
+and 6400 Hz — the boundary lies between 400 and 1600 Hz, as required. From
+x_a ~ sqrt(f): f_boundary = 400*(0.3/x_a(400))^2 = 1568.5 Hz (the master
+plan's "~785 Hz" follows from its sqrt(2)-wrong x_a). For the toroid wire
+a_t = d_wire/2 = 204.3 um the boundary scales as 1/a^2: f_boundary_toroid =
+f_boundary*(a/a_t)^2 = 9397 Hz (the master plan's "~5.2 kHz" likewise
+follows from its wrong x_a). All per-frequency numbers, profiles and the
+formulation note are in results/series_e.json (strict JSON) and
+results/trajectories_m3b_e.npz; the manifest carries only the compact
+payload (flags + f_boundary_hz + max_rel_diff + sidecar filename) to stay
+under the 15 KB budget.

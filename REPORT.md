@@ -1,8 +1,8 @@
-# REPORT — Milestone M3b-d (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c baselines
+# REPORT — Milestone M3b-e (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d baselines
 
 Generated solely from `results/manifest.json`.
 
-- Current milestone: `M3b-d`
+- Current milestone: `M3b-e`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`
@@ -150,11 +150,36 @@ Generated solely from `results/manifest.json`.
 | d4_decomposition | PASS |
 
 - Setup (documented correction of the master plan's 5 A): I0 = 1.1544 A (20% adiabatic drift at 120 s), tau_c = 237.68 s, Ad = 0.505, Bi = 6.23e-04 (h = 10 W/m^2K natural convection)
-- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): 1.01e-12
+- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): 1.90e-13
 - Deviation vs CPEJIC adiabatic: max 3.680% (at 120 s: 3.680%), band [1%, 20%]
 - Decomposition: cooling share 100.00% (3.680%) vs radial gradient 0.0006% - at h = 10 the lumped error is dominated by neglected cooling, NOT by the radial gradient
 - Gradients at 120 s: DeltaT_radial = 0.0252 K, DeltaT_axial = -7.95e-08 K
 - Flux relevance (one frozen 50 Hz cycle at t_end): R_FEM(120 s) = 11.5584 Ohm, psi_r errors naive/CPEJIC/oracle = -0.8253/0.2339/-1.70e-14 % of PSI_R_WB, gamma_pr = 0.283
+
+## M3b series (e) checks (sub-step 1.1.3, skin effect / frequency boundary)
+
+| Check | Result |
+|---|---|
+| e1_setup | PASS |
+| e2_lowf_limit | PASS |
+| e2_mesh_conv | PASS |
+| e3_bessel_match | PASS |
+| e4_boundary | PASS |
+
+- Setup: straight copper wire a = 0.5 mm (canonical; toroid wire a_t = 204.28 um), sigma = 5.814e+07 S/m, I0 = 1 A, e2_impl = `complex` (harmonic real/imag block system)
+- Formulation: flat operator A''+A'/r (potential along the current; J0 profile) - the master plan's 'A_phi' label with -A/r^2 is a different physical problem (see sidecar)
+- Validity boundary x_a = a/delta <= 0.3: f_boundary = 1568.5 Hz (canonical), 9397 Hz (toroid wire); low-f coefficient 1 + x_a^4/48
+- Mesh convergence at 6400 Hz (n=40 vs 80): rel diff 6.51e-13
+- Max FEM-vs-Bessel rel diff: 5.23e-11
+
+### Series (e) per-frequency table
+
+| f [Hz] | delta [mm] | x_a = a/delta | R_ac/R_dc FEM | R_ac/R_dc Bessel | rel diff | within x_a<=0.3 |
+|---|---|---|---|---|---|---|
+| 50 | 9.3347 | 0.05356 | 1.00000017 | 1.00000017 | 3.33e-15 | true |
+| 400 | 3.3003 | 0.15150 | 1.00001098 | 1.00001098 | 3.77e-15 | true |
+| 1600 | 1.6502 | 0.30300 | 1.00017558 | 1.00017558 | 2.10e-13 | false |
+| 6400 | 0.8251 | 0.60600 | 1.00280341 | 1.00280341 | 5.23e-11 | false |
 
 ## Status
 

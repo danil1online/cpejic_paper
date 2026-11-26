@@ -21,7 +21,7 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M3b-d (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c baselines")
+    lines.append("# REPORT — Milestone M3b-e (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d baselines")
     lines.append("")
     lines.append("Generated solely from `results/manifest.json`.")
     lines.append("")
@@ -215,6 +215,47 @@ def main():
                      f"{m3bd['psi_r_naive_pct']:.4f}/{m3bd['psi_r_cpejic_pct']:.4f}/"
                      f"{m3bd['psi_r_oracle_pct']:.2e} % of PSI_R_WB, "
                      f"gamma_pr = {m3bd['gamma_pr']:.3f}")
+        lines.append("")
+
+    # ---------------- M3b section (series e) ----------------
+    m3be = m.get("M3b", {}).get("series_e")
+    if m3be:
+        sidecar_path = ROOT / "results" / m3be["sidecar"]
+        with open(sidecar_path, "r", encoding="utf-8") as f:
+            se_ = json.load(f)
+        lines.append("## M3b series (e) checks (sub-step 1.1.3, skin effect / frequency boundary)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("e1_setup", "e2_lowf_limit", "e2_mesh_conv",
+                     "e3_bessel_match", "e4_boundary"):
+            lines.append(check_row(name, m3be[name]))
+        lines.append("")
+        lines.append(f"- Setup: straight copper wire a = {se_['a_wire_m']*1e3:g} mm "
+                     f"(canonical; toroid wire a_t = {se_['a_toroid_m']*1e6:.2f} um), "
+                     f"sigma = {se_['sigma_cu_s_per_m']:.4g} S/m, I0 = {se_['i0_a']:g} A, "
+                     f"e2_impl = `{se_['e2_impl']}` (harmonic real/imag block system)")
+        lines.append(f"- Formulation: flat operator A''+A'/r (potential along the "
+                     f"current; J0 profile) - the master plan's 'A_phi' label with "
+                     f"-A/r^2 is a different physical problem (see sidecar)")
+        lines.append(f"- Validity boundary x_a = a/delta <= 0.3: "
+                     f"f_boundary = {se_['f_boundary_hz']:.1f} Hz (canonical), "
+                     f"{se_['f_boundary_toroid_hz']:.0f} Hz (toroid wire); "
+                     f"low-f coefficient 1 + x_a^4/{1/se_['lowf_coef_x4']:.0f}")
+        lines.append(f"- Mesh convergence at 6400 Hz (n={se_['mesh_nx']} vs "
+                     f"{se_['mesh_nx_fine']}): rel diff "
+                     f"{se_['mesh_conv_6400']['rel_diff']:.2e}")
+        lines.append(f"- Max FEM-vs-Bessel rel diff: {m3be['max_rel_diff']:.2e}")
+        lines.append("")
+        lines.append("### Series (e) per-frequency table")
+        lines.append("")
+        lines.append("| f [Hz] | delta [mm] | x_a = a/delta | R_ac/R_dc FEM | R_ac/R_dc Bessel | rel diff | within x_a<=0.3 |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for p in se_["per_freq"]:
+            lines.append(
+                f"| {p['f_hz']:g} | {p['delta_m']*1e3:.4f} | {p['x_a']:.5f} "
+                f"| {p['ratio_fem']:.8f} | {p['ratio_analytic']:.8f} "
+                f"| {p['rel_diff']:.2e} | {str(p['within_boundary']).lower()} |")
         lines.append("")
 
     lines.append("## Status")

@@ -1,0 +1,63 @@
+{
+  "a_toroid_m": 0.0002042765892415599,
+  "a_wire_m": 0.0005,
+  "e2_impl": "complex",
+  "f_boundary_hz": 1568.4519227833882,
+  "f_boundary_toroid_hz": 9396.671050625047,
+  "formulation": "A_z flat operator (1/mu)*(A''+A'/r)+j*w*sigma*A=0 on the straight wire (potential along the current; A_phi on the toroid). The master plan's 'A_phi' label with the -A/r^2 term is the cylindrical phi-component of curl-curl, a different physical problem (J1-like profile); see docs/experiment.md section 9.",
+  "grading": 0.85,
+  "i0_a": 1.0,
+  "l_z_m": 0.002,
+  "lowf_coef_x4": 0.020833333333333332,
+  "mesh_conv_6400": {
+    "n40_ratio": 1.0028034089011275,
+    "n80_ratio": 1.0028034089004747,
+    "rel_diff": 6.509861580899169e-13
+  },
+  "mesh_nx": 40,
+  "mesh_nx_fine": 80,
+  "per_freq": [
+    {
+      "R_ac_ohm": 4.379944785009915e-05,
+      "delta_m": 0.009334678244717945,
+      "f_hz": 50.0,
+      "ratio_analytic": 1.0000001714909905,
+      "ratio_fem": 1.0000001714909938,
+      "rel_diff": 3.330668502695829e-15,
+      "within_boundary": true,
+      "x_a": 0.053563710166756574
+    },
+    {
+      "R_ac_ohm": 4.3799921052136855e-05,
+      "delta_m": 0.0033003071435172985,
+      "f_hz": 400.0,
+      "ratio_analytic": 1.000010975328529,
+      "ratio_fem": 1.0000109753285327,
+      "rel_diff": 3.774716854967945e-15,
+      "within_boundary": true,
+      "x_a": 0.1515010507376976
+    },
+    {
+      "R_ac_ohm": 4.3807130738012175e-05,
+      "delta_m": 0.0016501535717586492,
+      "f_hz": 1600.0,
+      "ratio_analytic": 1.0001755821319611,
+      "ratio_fem": 1.0001755821321707,
+      "rel_diff": 2.0957330972070664e-13,
+      "within_boundary": false,
+      "x_a": 0.3030021014753952
+    },
+    {
+      "R_ac_ohm": 4.392222807980004e-05,
+      "delta_m": 0.0008250767858793246,
+      "f_hz": 6400.0,
+      "ratio_analytic": 1.0028034088486837,
+      "ratio_fem": 1.0028034089011275,
+      "rel_diff": 5.229721657910406e-11,
+      "within_boundary": false,
+      "x_a": 0.6060042029507904
+    }
+  ],
+  "r_dc_ohm": 4.379944033888959e-05,
+  "sigma_cu_s_per_m": 58139534.883720934
+}

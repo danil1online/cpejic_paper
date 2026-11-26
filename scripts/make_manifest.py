@@ -6,20 +6,26 @@ problem constants (M1 checks), runs the numerical verification of
 docs/theory.md (M2 checks) and the full unit test suite, runs the M3a
 verification pipeline (ngspice flux-domain verification + series a/b + a6,
 see scripts/verify_m3a.py) and the M3b NGSolve pipelines: series-(c)
-miniaturization (scripts/verify_m3b_c.py) and series-(d) radial gradient
-(scripts/verify_m3b_d.py), and writes results/manifest.json as strict RFC
+miniaturization (scripts/verify_m3b_c.py), series-(d) radial gradient
+(scripts/verify_m3b_d.py) and series-(e) skin effect / frequency boundary
+(scripts/verify_m3b_e.py, with the results/series_e.json sidecar), and
+writes results/manifest.json as strict RFC
 8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
-"M2_1_1_2", M3a under "M3a", M3b series c/d under "M3b.series_c"/
-"M3b.series_d". Overall all_pass = M1 AND M2 AND M3a AND M3b.
+"M2_1_1_2", M3a under "M3a", M3b series c/d/e under "M3b.series_c"/
+"M3b.series_d"/"M3b.series_e". Overall all_pass = M1 AND M2 AND M3a AND M3b.
 Appends milestone state to STATUS.log.
 
 Exit code: 0 iff all checks pass.
 """
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+os.environ["OMP_NUM_THREADS"] = "1"       # bitwise reproducibility
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -32,6 +38,7 @@ import verify_theory  # noqa: E402
 import verify_m3a  # noqa: E402
 import verify_m3b_c  # noqa: E402
 import verify_m3b_d  # noqa: E402
+import verify_m3b_e  # noqa: E402
 
 CANONICAL_NAMES = {
     "METHOD_NAME_RU": "Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)",
@@ -128,9 +135,16 @@ def main():
     np.savez_compressed(ROOT / "results" / "trajectories_m3b_d.npz", **npz_bd)
     m3bd_all = bool(m3bd_payload["all_pass"])
 
+    # M3b series (e): skin effect / frequency validity boundary.
+    m3be_payload, sidecar_e, npz_be = verify_m3b_e.run_all()
+    verify_m3b_e.write_outputs(m3be_payload, sidecar_e, npz_be)
+    m3be_flags = ("e1_setup", "e2_lowf_limit", "e2_mesh_conv",
+                  "e3_bessel_match", "e4_boundary")
+    m3be_all = bool(all(m3be_payload[k] for k in m3be_flags))
+
     manifest = {
         "milestone": "M1_1.1.1",
-        "current_milestone": "M3b-d",
+        "current_milestone": "M3b-e",
         "method_name_ru": inst.METHOD_NAME_RU,
         "method_name_en": inst.METHOD_NAME_EN,
         "method_abbr_en": inst.METHOD_ABBR_EN,
@@ -140,14 +154,16 @@ def main():
         "checks": dict(m1),
         "M2_1_1_2": m2_payload,
         "M3a": m3_payload,
-        "M3b": {"series_c": m3b_payload, "series_d": m3bd_payload},
+        "M3b": {"series_c": m3b_payload, "series_d": m3bd_payload,
+                "series_e": m3be_payload},
     }
 
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
     json_strict = payload_is_finite(manifest)
     manifest["checks"]["json_strict"] = json_strict
     m1_all = bool(all(m1.values()) and json_strict)
-    all_pass = bool(m1_all and m2_all and m3_all and m3b_all and m3bd_all)
+    all_pass = bool(m1_all and m2_all and m3_all and m3b_all and m3bd_all
+                    and m3be_all)
     manifest["all_pass"] = all_pass
 
     out_path = ROOT / "results" / "manifest.json"
@@ -183,11 +199,18 @@ def main():
                 f"cooling_share={sd['cooling_share_pct']:.2f}% "
                 f"gamma_pr={sd['gamma_pr']:.3f}\n")
         f.write("M3b-d done\n")
+        se_ = m3be_payload
+        f.write("M3b-e NGSolve skin-effect series: "
+                f"all_pass={str(m3be_all).lower()} "
+                f"f_boundary={se_['f_boundary_hz']:.1f} Hz "
+                f"max_rel_diff={se_['max_rel_diff']:.2e}\n")
+        f.write("M3b-e done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M3b-d", "m1_all": m1_all, "m2_all": m2_all,
+        {"milestone": "M3b-e", "m1_all": m1_all, "m2_all": m2_all,
          "m3_all": m3_all, "m3b_all": m3b_all, "m3bd_all": m3bd_all,
+         "m3be_all": m3be_all,
          "all_pass": all_pass},
         ensure_ascii=False))
     return 0 if all_pass else 1
