@@ -21,7 +21,7 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M3a (sub-step 1.1.3), includes M1 + M2 baselines")
+    lines.append("# REPORT — Milestone M3b-c (sub-step 1.1.3), includes M1 + M2 + M3a baselines")
     lines.append("")
     lines.append("Generated solely from `results/manifest.json`.")
     lines.append("")
@@ -146,9 +146,46 @@ def main():
                 f"| {str(sb['rat_diverged_near_pole'][k]).lower()} |")
         lines.append("")
 
+    # ---------------- M3b section (series c) ----------------
+    m3b = m.get("M3b", {}).get("series_c")
+    if m3b:
+        c4 = m3b["checks"]
+        lines.append("## M3b series (c) checks (sub-step 1.1.3, NGSolve miniaturization)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("c1_fem_sanity", "c2_dt_convergence", "c3_adiabatic_failure",
+                     "c4_exp_survives", "c5_rational_pole", "c6_ordering"):
+            lines.append(check_row(name, c4[name]))
+        lines.append("")
+        lines.append(f"- Homogenized block: fill f1 = {m3b['fill_f1']:.4f}, "
+                     f"fixed outer surface A_surf = {m3b['A_surf_m2']:.6f} m^2, "
+                     f"tau_c ~ s (window fixed, NOT s^(1/3))")
+        lines.append(f"- Thermal dt = {m3b['dt_thermal_s']} s; integrator dt: "
+                     f"iso_drift {m3b['dt_num_iso_s']*1e3:g} ms, "
+                     f"fixed_current {m3b['dt_fixed_s']:g} s (documented choice)")
+        lines.append(f"- c2 dt-halving max T diff (s=0.1): {m3b['c2_dt_diff_K']:.2e} K")
+        lines.append(f"- dev cap (theoretical max) = {m3b['dev_cap_pct']:.4f}% "
+                     f"(literal sub-checks: s=1 <2% -> {str(m3b['c3_s1_lt_2pct_literal']).lower()}, "
+                     f"s=0.03 >5% -> {str(m3b['c3_s003_gt_5pct_literal']).lower()})")
+        lines.append(f"- c3 note: {m3b['c3_note']}")
+        lines.append("")
+        lines.append("### Series (c) per-scale table (iso-drift DC, 60 s)")
+        lines.append("")
+        lines.append("| s | m [kg] | R_I [Ohm] | beta [1/(A^2 s)] | I0_iso [A] | tau_c [s] | Ad | dev [%] | x_fixed | rat None step (fixed) | T_max(60s) [K] | max dT/dr (60s) [K/m] |")
+        lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for sc in m3b["scales"]:
+            lines.append(
+                f"| {sc['s']:g} | {sc['m_kg']:.5f} | {sc['R_I_ohm']:.4f} "
+                f"| {sc['beta_per_a2_s']:.4e} | {sc['I0_iso_a']:.5f} "
+                f"| {sc['tau_c_s']:.4f} | {sc['Ad']:.3f} | {sc['dev_pct']:.3f} "
+                f"| {sc['x_fixed']:.4e} | {fmt(sc['rational_none_step_fixed'])} "
+                f"| {sc['T_max_60s_K']:.3f} | {sc['T_gradient_60s_K_per_m']:.2f} |")
+        lines.append("")
+
     lines.append("## Status")
     lines.append("")
-    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a)")
+    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a AND M3b)")
     lines.append("")
     lines.append(f"STATUS={'PASS' if m['all_pass'] else 'FAIL'}")
     lines.append("")

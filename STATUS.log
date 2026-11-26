@@ -20,3 +20,9 @@ M3a done
 STATUS=PASS
 M3a-fix: manifest key renamed M3_1_1_3->M3a; .m3a_smoke absent (already removed); results/work untracked+gitignored
 STATUS=PASS
+M2_1.1.2 theory verification (via manifest): all_pass=true
+M3a ngspice flux-domain verification + series a,b + a6: all_pass=true r_impl=table chain_floor_pct={'psi_r': 0.0001317037325158756, 'psi_m': 0.0019953305647955727}
+M3a done
+M3b-c NGSolve miniaturization series: all_pass=true dev_s003=4.643% Ad_s003=42.07 c2_dt_diff_K=1.57e-07
+M3b-c done
+STATUS=PASS

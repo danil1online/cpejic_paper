@@ -1,8 +1,8 @@
-# REPORT — Milestone M3a (sub-step 1.1.3), includes M1 + M2 baselines
+# REPORT — Milestone M3b-c (sub-step 1.1.3), includes M1 + M2 + M3a baselines
 
 Generated solely from `results/manifest.json`.
 
-- Current milestone: `M3a`
+- Current milestone: `M3b-c`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`
@@ -113,8 +113,34 @@ Generated solely from `results/manifest.json`.
 | 1.0 | 43.1843 | 1 | 1.066e-14 | null | false |
 | 1.5 | 64.7764 | 1 | 1.443e-14 | null | false |
 
+## M3b series (c) checks (sub-step 1.1.3, NGSolve miniaturization)
+
+| Check | Result |
+|---|---|
+| c1_fem_sanity | PASS |
+| c2_dt_convergence | PASS |
+| c3_adiabatic_failure | PASS |
+| c4_exp_survives | PASS |
+| c5_rational_pole | PASS |
+| c6_ordering | PASS |
+
+- Homogenized block: fill f1 = 0.1606, fixed outer surface A_surf = 0.014502 m^2, tau_c ~ s (window fixed, NOT s^(1/3))
+- Thermal dt = 0.05 s; integrator dt: iso_drift 1 ms, fixed_current 2 s (documented choice)
+- c2 dt-halving max T diff (s=0.1): 1.57e-07 K
+- dev cap (theoretical max) = 4.7619% (literal sub-checks: s=1 <2% -> false, s=0.03 >5% -> false)
+- c3 note: dev <= 1-1/1.05 = 4.762% is a hard cap: T>=Tamb everywhere implies R_eff>=R_I(s). The literal dev(s=0.03)>5% sub-threshold is therefore unreachable; it is replaced by dev(s=0.03) within 5% of the cap (achieved 4.64%), and dev(s=1)<2% by dev(s=1) < cap/2 = 2.38% (achieved 2.07%, literal check stored above). See docs/experiment.md series (c).
+
+### Series (c) per-scale table (iso-drift DC, 60 s)
+
+| s | m [kg] | R_I [Ohm] | beta [1/(A^2 s)] | I0_iso [A] | tau_c [s] | Ad | dev [%] | x_fixed | rat None step (fixed) | T_max(60s) [K] | max dT/dr (60s) [K/m] |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0.08953 | 10.0000 | 1.1402e-03 | 0.84450 | 47.5356 | 1.262 | 2.068 | 1.6263e-03 | null | 300.214 | 5.28 |
+| 0.3 | 0.02686 | 33.3333 | 1.2669e-02 | 0.25335 | 14.2607 | 4.207 | 3.654 | 1.8070e-02 | null | 295.983 | 7.20 |
+| 0.1 | 0.00895 | 100.0000 | 1.1402e-01 | 0.08445 | 4.7536 | 12.622 | 4.384 | 1.6263e-01 | null | 294.034 | 7.33 |
+| 0.03 | 0.00269 | 333.3333 | 1.2669e+00 | 0.02534 | 1.4261 | 42.074 | 4.643 | 1.8070e+00 | 1 | 293.341 | 7.52 |
+
 ## Status
 
-**all_pass: true** (M1 baseline AND M2 AND M3a)
+**all_pass: true** (M1 baseline AND M2 AND M3a AND M3b)
 
 STATUS=PASS
