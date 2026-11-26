@@ -97,9 +97,9 @@ bash reproduce.sh                                       # regenerates manifest, 
 
 ## Papers
 
-- English: [`paper/paper_en.md`](paper/paper_en.md)
-- Russian: [`paper/paper_ru.md`](paper/paper_ru.md)
-- Bibliography: [`paper/refs.bib`](paper/refs.bib) (pending items in
+- English: [`paper/paper_en.md`](paper/paper_en.md) — compiled PDF: [`paper/main_en.pdf`](paper/main_en.pdf)
+- Russian: [`paper/paper_ru.md`](paper/paper_ru.md) — compiled PDF: [`paper/main_ru.pdf`](paper/main_ru.pdf)
+- Bibliography: [`paper/refs.bib`](paper/refs.bib) (resolved verification log in
   [`paper/references_pending.md`](paper/references_pending.md))
 
 ## Citation

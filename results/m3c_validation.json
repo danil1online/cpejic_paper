@@ -15,22 +15,22 @@
     "pass": true,
     "spots": {
       "series_c_dev_pct_s0.03": {
-        "manifest": 4.642996843557121,
-        "npz": 4.6429968435562605,
+        "manifest": 4.6429968435562605,
+        "npz": 4.642996843556439,
         "pass": true,
-        "rel_diff": 1.8536409084225413e-13
+        "rel_diff": 3.845013649050566e-14
       },
       "series_c_dev_pct_s1": {
-        "manifest": 2.0681507309104252,
-        "npz": 2.068150730909833,
+        "manifest": 2.068150730909833,
+        "npz": 2.0681507309084117,
         "pass": true,
-        "rel_diff": 2.864467260948602e-13
+        "rel_diff": 6.871285783386921e-13
       },
       "series_d_R_FEM_120s": {
-        "manifest": 11.558369450461422,
-        "npz": 11.558369450452673,
+        "manifest": 11.558369450452673,
+        "npz": 11.55836945045287,
         "pass": true,
-        "rel_diff": 7.569023876198197e-13
+        "rel_diff": 1.7059119802205803e-14
       },
       "series_e_profile_ratios_all_freqs": {
         "50.0": 1.0000001708364028,
@@ -65,7 +65,7 @@
       },
       "c_cooling_share_series_d": {
         "Bi": 0.0006226970994218956,
-        "cooling_share_pct": 99.99587402799912,
+        "cooling_share_pct": 99.99587402601824,
         "pass": true
       },
       "d_lowf_expansion_series_e": {

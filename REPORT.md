@@ -150,7 +150,7 @@ Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 | d4_decomposition | PASS |
 
 - Setup (documented correction of the master plan's 5 A): I0 = 1.1544 A (20% adiabatic drift at 120 s), tau_c = 237.68 s, Ad = 0.505, Bi = 6.23e-04 (h = 10 W/m^2K natural convection)
-- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): 1.46e-12
+- Mesh convergence (8x20 vs 16x40, max rel R_eff diff): 8.70e-13
 - Deviation vs CPEJIC adiabatic: max 3.680% (at 120 s: 3.680%), band [1%, 20%]
 - Decomposition: cooling share 100.00% (3.680%) vs radial gradient 0.0006% - at h = 10 the lumped error is dominated by neglected cooling, NOT by the radial gradient
 - Gradients at 120 s: DeltaT_radial = 0.0252 K, DeltaT_axial = -7.95e-08 K
@@ -194,9 +194,9 @@ Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 
 | Spot | recomputed | reference | rel diff |
 |---|---|---|---|
-| series_c_dev_pct_s0.03 | 4.64299684 | 4.64299684 | 0.00e+00 |
-| series_c_dev_pct_s1 | 2.06815073 | 2.06815073 | 0.00e+00 |
-| series_d_R_FEM_120s | 11.5583695 | 11.5583695 | 0.00e+00 |
+| series_c_dev_pct_s0.03 | 4.64299684 | 4.64299684 | 3.85e-14 |
+| series_c_dev_pct_s1 | 2.06815073 | 2.06815073 | 6.87e-13 |
+| series_d_R_FEM_120s | 11.5583695 | 11.5583695 | 1.71e-14 |
 | series_e_ratio_fem_6400Hz | 1.00279262 | 1.00280341 | 1.08e-05 (tol 1e-04, P1 profile) |
 
 ### x2 theory vs experiment
@@ -275,11 +275,13 @@ Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 | p3_bib | PASS |
 | p4_repo | PASS |
 | p5_consistency | PASS |
+| p6_latex | PASS |
 
-- Paper word counts: EN 4701, RU 4595 (budget >= 3000 each; target 3500-4500)
-- en: words=4701
-- ru: words=4595
-- Bibliography: 13 @article entries, TODO markers on entries [5, 6, 11, 12], 8 pending URLs in references_pending.md
+- Paper word counts: EN 4753, RU 4642 (budget >= 3000 each; target 3500-4500)
+- en: words=4753
+- ru: words=4642
+- Bibliography: 13 @article entries, TODO markers on entries [], 8 pending URLs in references_pending.md, verified strings: Baranski, Carbon, Sakhavova, Tang
+- LaTeX compilation (verified): en main_en.pdf 536230 B; ru main_ru.pdf 573446 B
 - Numeric consistency (anti-tampering): dev_s003=4.643, gamma_pr=0.283, f_boundary=1568 (both papers: True)
 - Papers: `paper/paper_en.md`, `paper/paper_ru.md`; LaTeX mirrors `paper/main_en.tex`, `paper/main_ru.tex`; bibliography `paper/refs.bib`
 

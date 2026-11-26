@@ -455,8 +455,9 @@ def main():
         lines.append("| Check | Result |")
         lines.append("|---|---|")
         for name in ("p1_papers", "p2_numbers", "p3_bib", "p4_repo",
-                     "p5_consistency"):
-            lines.append(check_row(name, m4["checks"][name]))
+                     "p5_consistency", "p6_latex"):
+            if name in m4["checks"]:
+                lines.append(check_row(name, m4["checks"][name]))
         lines.append("")
         wc = v4.get("word_counts", {})
         lines.append(f"- Paper word counts: EN {wc.get('en', 0)}, RU {wc.get('ru', 0)} "
@@ -472,7 +473,15 @@ def main():
         p3 = v4["details"]["p3_bib"]
         lines.append(f"- Bibliography: {p3['entries']} @article entries, "
                      f"TODO markers on entries {p3['todo_entries']}, "
-                     f"{p3['pending_urls']} pending URLs in references_pending.md")
+                     f"{p3['pending_urls']} pending URLs in references_pending.md"
+                     + (", verified strings: "
+                        + ", ".join(k for k, ok in p3.get("verified_strings", {}).items() if ok)
+                        if p3.get("verified_strings") else ""))
+        if v4["checks"].get("p6_latex"):
+            p6 = v4["details"]["p6_latex"]
+            lines.append("- LaTeX compilation (verified): "
+                         + "; ".join(f"{label} main_{label}.pdf {info['size_b']} B"
+                                     for label, info in p6.items() if info.get("exists")))
         p5 = v4["details"]["p5_consistency"]
         lines.append(f"- Numeric consistency (anti-tampering): dev_s003="
                      f"{p5['expected_strings']['dev_s003']}, gamma_pr="

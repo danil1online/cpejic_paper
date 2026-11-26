@@ -13,13 +13,17 @@ Checks (boolean flags):
                  six figure filenames in both papers.
   p2_numbers     key numbers present in both papers: 97.37, 4.643, 1568,
                  0.283, 63.66, 1.1402 (RU comma decimals accepted).
-  p3_bib         refs.bib has >= 13 @article entries with TODO markers only on
-                 entries 5, 6, 11, 12; references_pending.md lists >= 8 URLs.
+  p3_bib         refs.bib has >= 13 @article entries, zero "% TODO" markers,
+                  and contains the M4d-verified author strings (Baranski,
+                  Tang, Sakhavova, Carbon); references_pending.md (RESOLVED
+                  log) lists >= 8 URLs.
   p4_repo        LICENSE/README/CITATION.cff authorship, fully pinned
-                 requirements.txt, executable reproduce.sh, ci.yml present.
+                  requirements.txt, executable reproduce.sh, ci.yml present.
   p5_consistency dev_s003 / gamma_pr / f_boundary rounded strings extracted
-                 from the manifest/sidecars appear in both papers (anti-
-                 tampering).
+                  from the manifest/sidecars appear in both papers (anti-
+                  tampering).
+  p6_latex       paper/main_en.pdf and paper/main_ru.pdf exist, are > 20000 B
+                  and start with the %PDF magic bytes.
 
 Exit code: 0 iff all checks pass.
 """
@@ -113,7 +117,7 @@ def p3_bib():
     entries = re.findall(r"@\w+\s*\{", bib)
     n_entries = len(entries)
     all_article = (n_entries > 0
-                   and all(e.startswith("@article") for e in entries))
+                    and all(e.startswith("@article") for e in entries))
     todo_idx = set()
     entry_no = 0
     for chunk in re.split(r"(?=@\w+\s*\{)", bib):
@@ -124,10 +128,14 @@ def p3_bib():
             todo_idx.add(entry_no)
     pending = _read(REFS_PENDING)
     n_urls = len(re.findall(r"https?://", pending))
+    verified_strings = ["Baranski", "Tang", "Sakhavova", "Carbon"]
+    strings_present = {s: (s in bib) for s in verified_strings}
     ok = (n_entries >= 13 and all_article
-          and todo_idx == {5, 6, 11, 12} and n_urls >= 8)
+          and todo_idx == set() and n_urls >= 8
+          and all(strings_present.values()))
     details = {"entries": n_entries, "all_journal_articles": all_article,
-               "todo_entries": sorted(todo_idx), "pending_urls": n_urls}
+               "todo_entries": sorted(todo_idx), "pending_urls": n_urls,
+               "verified_strings": strings_present}
     return bool(ok), details
 
 
@@ -190,19 +198,42 @@ def p5_consistency():
     return bool(ok), details
 
 
+def p6_latex():
+    ok = True
+    details = {}
+    for label, name in (("en", "main_en.pdf"), ("ru", "main_ru.pdf")):
+        path = ROOT / "paper" / name
+        size_b = 0
+        magic_ok = False
+        if path.is_file():
+            with open(path, "rb") as f:
+                head = f.read(8)
+            size_b = path.stat().st_size
+            magic_ok = head.startswith(b"%PDF")
+        details[label] = {"exists": path.is_file(), "size_b": size_b,
+                          "pdf_magic": magic_ok}
+        ok = ok and path.is_file() and size_b > 20000 and magic_ok
+    return bool(ok), details
+
+
 def run_all():
     checks = {}
     details = {}
     for name, fn in (("p1_papers", p1_papers), ("p2_numbers", p2_numbers),
                      ("p3_bib", p3_bib), ("p4_repo", p4_repo),
-                     ("p5_consistency", p5_consistency)):
+                     ("p5_consistency", p5_consistency),
+                     ("p6_latex", p6_latex)):
         ok, det = fn()
         checks[name] = bool(ok)
         details[name] = det
     all_pass = all(checks.values())
+    bibliography_verified = (
+        details["p3_bib"]["todo_entries"] == []
+        and all(details["p3_bib"]["verified_strings"].values()))
     payload = {
         "all_pass": all_pass,
         "checks": checks,
+        "bibliography_verified": bool(bibliography_verified),
         "word_counts": {"en": details["p1_papers"].get("en", {}).get("words", 0),
                         "ru": details["p1_papers"].get("ru", {}).get("words", 0)},
         "details": details,

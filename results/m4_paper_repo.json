@@ -1,11 +1,13 @@
 {
   "all_pass": true,
+  "bibliography_verified": true,
   "checks": {
     "p1_papers": true,
     "p2_numbers": true,
     "p3_bib": true,
     "p4_repo": true,
-    "p5_consistency": true
+    "p5_consistency": true,
+    "p6_latex": true
   },
   "details": {
     "p1_papers": {
@@ -27,7 +29,7 @@
           "Results": true,
           "Theory": true
         },
-        "words": 4701
+        "words": 4753
       },
       "ru": {
         "exists": true,
@@ -47,7 +49,7 @@
           "Результаты": true,
           "Теория": true
         },
-        "words": 4595
+        "words": 4642
       }
     },
     "p2_numbers": {
@@ -72,12 +74,13 @@
       "all_journal_articles": true,
       "entries": 13,
       "pending_urls": 8,
-      "todo_entries": [
-        5,
-        6,
-        11,
-        12
-      ]
+      "todo_entries": [],
+      "verified_strings": {
+        "Baranski": true,
+        "Carbon": true,
+        "Sakhavova": true,
+        "Tang": true
+      }
     },
     "p4_repo": {
       "ci_present": true,
@@ -119,14 +122,26 @@
         }
       },
       "values": {
-        "dev_s003": 4.642996843557121,
+        "dev_s003": 4.6429968435562605,
         "f_boundary_hz": 1568.4519227833882,
-        "gamma_pr": 0.2833927149995529
+        "gamma_pr": 0.28339271500614455
+      }
+    },
+    "p6_latex": {
+      "en": {
+        "exists": true,
+        "pdf_magic": true,
+        "size_b": 536230
+      },
+      "ru": {
+        "exists": true,
+        "pdf_magic": true,
+        "size_b": 573446
       }
     }
   },
   "word_counts": {
-    "en": 4701,
-    "ru": 4595
+    "en": 4753,
+    "ru": 4642
   }
 }

@@ -1,8 +1,8 @@
 % CPEJIC Paper 1 (sub-step 1.1.4) - English LaTeX mirror.
 % Primary text is paper/paper_en.md; this file mirrors it for typesetting.
-% Compile (optional): pdflatex main_en && bibtex main_en && pdflatex main_en && pdflatex main_en
+% Compile: pdflatex main_en && pdflatex main_en
 \documentclass[11pt]{article}
-\usepackage[T1]{fontenc}
+\usepackage[T1,T2A]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -27,13 +27,13 @@ Sensorless determination of the flux linkage (weber-ampere characteristic) of el
 
 \section{Introduction}
 
-Sensorless measurement of the flux linkage $\psi(i)$ --- the weber-ampere characteristic --- is a classical tool of electromagnetic actuator diagnostics: indirect determination of the weber-ampere characteristic in an automated sensorless diagnostic system was formalized for proportional electromagnets and related mechanisms~[12, 13], with dynamic magnetization characteristics studied as the measurement basis~[11]. The principle is deceptively simple: with terminal voltage $u(t)$ and current $i(t)$,
+Sensorless measurement of the flux linkage $\psi(i)$ --- the weber-ampere characteristic --- is a classical tool of electromagnetic actuator diagnostics: indirect determination of the weber-ampere characteristic in an automated sensorless diagnostic system was formalized for proportional electromagnets and related mechanisms~[12, 13], with dynamic magnetization characteristics studied as the measurement basis~[11]. The authors' earlier work implemented an `energy-based' interpolation of the varying winding resistance together with sensor-offset compensation in an automated sensorless diagnostic system~[12]; the present paper supplies the rigorous metrological audit of that resistance-update family. The principle is deceptively simple: with terminal voltage $u(t)$ and current $i(t)$,
 \[
 \hat\psi(t) = \psi(0) + \int_0^t \big[u(\tau) - i(\tau)R\big]\,d\tau ,
 \]
 where $R$ models the winding resistance. In practice the winding heats under its own Joule dissipation and the cold-resistance assumption becomes a growing systematic error. For copper with $\alpha = 0.00393~\mathrm{K}^{-1}$ a modest 50 K rise changes the resistance by roughly 20\% --- about 2\,$\Omega$ per 50 K for the reference toroid ($R_I = 10~\Omega$), large against every metrology budget below.
 
-The sensorless literature addresses thermal drift mainly through estimation rather than compensation: current-ripple-based identification (IDIM) exploits PWM switching ripples to estimate inductance and position~[1]; adaptive observers (EKF/MRAS, improved back-EMF observers with adaptive parameter estimation) are the workhorse of PMSM and induction-motor drives~[3, 8]; for switched reluctance machines, circuit-based flux-linkage measurement with automated resistance correction at current zero crossings is standard, its known weakness being a hysteresis blind spot near the operating points where the correction is applied~[2], surveyed with the wider SRM sensorless toolbox in~[6]. Simple analytical flux-linkage models trade accuracy for low cost~[4]; finite-element thermal coupling of back-EMF waveforms was modelled and verified for line-start PMSMs~[5]; motor thermal monitoring state of the art is reviewed in~[7]. Magnetic nonlinearity itself --- Jiles--Atherton micromagnetics~[9], Preisach theory~[10] --- is deliberately kept outside this paper's scope (Section~3.2).
+The sensorless literature addresses thermal drift mainly through estimation rather than compensation: current-ripple-based identification (IDIM) exploits PWM switching ripples to estimate inductance and position~[1]; adaptive observers (EKF/MRAS, improved back-EMF observers with adaptive parameter estimation) are the workhorse of PMSM and induction-motor drives~[3, 8]; for switched reluctance machines, circuit-based flux-linkage measurement with automated resistance correction at current zero crossings is standard, its known weakness being a hysteresis blind spot near the operating points where the correction is applied~[2], surveyed with the wider SRM sensorless toolbox in~[6]. Self-sensing position determination with hysteresis compensation via a play-operator Prandtl-Ishlinskii model has been developed for electromagnetic actuators~[4]; finite-element thermal coupling of back-EMF waveforms was modelled and verified for line-start PMSMs~[5]; motor thermal monitoring state of the art is reviewed in~[7]. Magnetic nonlinearity itself --- Jiles--Atherton micromagnetics~[9], Preisach theory~[10] --- is deliberately kept outside this paper's scope (Section~3.2).
 
 Despite this body of work, three metrological questions for the exponential/rational resistance-update schemes used in direct flux-linkage integration have never been answered rigorously: (i) \textbf{sign conventions} --- under which drift definition is the legacy formula from the dissertation literature self-consistent; (ii) \textbf{numerical stability} --- when does the legacy rational iteration $R_k = R_{k-1}/(1-x_k)$ develop a pole, and what is its systematic bias below the pole; (iii) \textbf{applicability boundaries} --- which dimensionless numbers delimit the adiabatic thermal model, the discrete update, and the lumped-wire physics. This paper answers all three.
 
@@ -263,7 +263,36 @@ $f$ [Hz] & $\delta$ [mm] & $x_a$ & $R_{ac}/R_{dc}$ (FEM) & rel.\ diff.\ vs Besse
 
 \textbf{Author contributions (CRediT).} Konstantin Shirokov: conceptualization, methodology, software, validation, formal analysis, investigation, writing --- original draft, writing --- review \& editing. Danil Shaykhutdinov: conceptualization, methodology, software, validation, formal analysis, investigation, writing --- original draft, writing --- review \& editing. Both authors read and approved the final manuscript.
 
-\bibliographystyle{unsrt}
-\bibliography{refs}
+% Embedded bibliography: entries numbered [1]-[13] to match the Markdown
+% reference lists exactly (the text cites them as literal [n] markers).
+\begin{thebibliography}{13}
+
+\bibitem{ref1} N. K{\"o}nig, M. Nienhaus, E. Grasso, ``Analysis of Current Ripples in Electromagnetic Actuators with Application to Inductance Estimation Techniques for Sensorless Monitoring'', \textit{Actuators}, vol.~9, no.~1, art.~17, 2020. DOI: 10.3390/act9010017.
+
+\bibitem{ref2} Y. Liang, H. Chen, ``Circuit-based flux linkage measurement method with the automated resistance correction for SRM sensorless position control'', \textit{IET Electric Power Applications}, vol.~12, no.~9, pp.~1396--1406, 2018. DOI: 10.1049/iet-epa.2018.5083.
+
+\bibitem{ref3} A. Zeghlache, A. Djerioui, H. Mekki, S. Zeghlache, M.~F. Benkhoris, ``Robust Sensorless PMSM Control with Improved Back-EMF Observer and Adaptive Parameter Estimation'', \textit{Electronics}, vol.~14, no.~7, art.~1238, 2025. DOI: 10.3390/electronics14071238.
+
+\bibitem{ref4} N. K{\"o}nig, Y. Carbon, M. Nienhaus, E. Grasso, ``A Self-Sensing Method for Electromagnetic Actuators with Hysteresis Compensation'', \textit{Energies}, vol.~14, no.~20, art.~6706, 2021. DOI: 10.3390/en14206706.
+
+\bibitem{ref5} M. Baranski, W. Szelag, W. Lyskawinski, ``Modelling and experimental verification of temperature effects on back electromotive force waveforms in a line start permanent magnet synchronous motor'', \textit{COMPEL}, vol.~41, no.~5, pp.~1491--1504, 2022. DOI: 10.1108/COMPEL-07-2021-0228.
+
+\bibitem{ref6} X. Tang, X. Sun, M. Yao, ``An Overview of Position Sensorless Techniques for Switched Reluctance Machine Systems'', \textit{Applied Sciences}, vol.~12, no.~7, art.~3616, 2022. DOI: 10.3390/app12073616.
+
+\bibitem{ref7} O. Wallscheid, ``Thermal Monitoring of Electric Motors: State-of-the-Art Review and Future Challenges'', \textit{IEEE Open Journal of Industry Applications}, vol.~2, pp.~204--223, 2021. DOI: 10.1109/OJIA.2021.3091870.
+
+\bibitem{ref8} J. Holtz, ``Sensorless control of induction motor drives'', \textit{Proceedings of the IEEE}, vol.~90, no.~8, pp.~1359--1394, 2002. DOI: 10.1109/JPROC.2002.800726.
+
+\bibitem{ref9} D.~C. Jiles, D.~L. Atherton, ``Theory of ferromagnetic hysteresis'', \textit{Journal of Magnetism and Magnetic Materials}, vol.~61, no.~1-2, pp.~48--60, 1986. DOI: 10.1016/0304-8853(86)90066-1.
+
+\bibitem{ref10} F. Preisach, ``{\"U}ber die magnetische Nachwirkung'', \textit{Zeitschrift f{\"u}r Physik}, vol.~94, no.~5-6, pp.~277--302, 1935. DOI: 10.1007/BF01349418.
+
+\bibitem{ref11} A.~M. Lankin, N.~I. Gorbatenko, ``Dynamic Magnetization Characteristics of Proportional Electromagnets'', \textit{Russian Engineering Research}, vol.~38, no.~9, pp.~731--732, 2018. DOI: 10.3103/S1068798X18090198.
+
+\bibitem{ref12} A.~A. Sakhavova, K.~M. Shirokov, S.~G. Yanvarev, ``Применение метода косвенного определения вебер-амперных характеристик в автоматизированной системе бессенсорной диагностики электромагнитных механизмов'', \textit{Современные проблемы науки и образования}, no.~5, 2013 (in Russian). https://www.science-education.ru/111-10234
+
+\bibitem{ref13} A.~M. Lankin, M.~V. Lankin, ``Метод измерения вебер-амперной характеристики электротехнических устройств'', \textit{Современные проблемы науки и образования}, no.~1, 2014 (in Russian). https://www.science-education.ru/115-12186
+
+\end{thebibliography}
 
 \end{document}
