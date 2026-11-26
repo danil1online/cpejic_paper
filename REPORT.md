@@ -276,9 +276,9 @@ Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 | p4_repo | PASS |
 | p5_consistency | PASS |
 
-- Paper word counts: EN 4701, RU 4596 (budget >= 3000 each; target 3500-4500)
+- Paper word counts: EN 4701, RU 4595 (budget >= 3000 each; target 3500-4500)
 - en: words=4701
-- ru: words=4596
+- ru: words=4595
 - Bibliography: 13 @article entries, TODO markers on entries [5, 6, 11, 12], 8 pending URLs in references_pending.md
 - Numeric consistency (anti-tampering): dev_s003=4.643, gamma_pr=0.283, f_boundary=1568 (both papers: True)
 - Papers: `paper/paper_en.md`, `paper/paper_ru.md`; LaTeX mirrors `paper/main_en.tex`, `paper/main_ru.tex`; bibliography `paper/refs.bib`

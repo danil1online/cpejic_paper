@@ -16,21 +16,21 @@
     "spots": {
       "series_c_dev_pct_s0.03": {
         "manifest": 4.642996843557121,
-        "npz": 4.642996843557121,
+        "npz": 4.6429968435562605,
         "pass": true,
-        "rel_diff": 0.0
+        "rel_diff": 1.8536409084225413e-13
       },
       "series_c_dev_pct_s1": {
         "manifest": 2.0681507309104252,
-        "npz": 2.0681507309104252,
+        "npz": 2.068150730909833,
         "pass": true,
-        "rel_diff": 0.0
+        "rel_diff": 2.864467260948602e-13
       },
       "series_d_R_FEM_120s": {
         "manifest": 11.558369450461422,
-        "npz": 11.558369450461422,
+        "npz": 11.558369450452673,
         "pass": true,
-        "rel_diff": 0.0
+        "rel_diff": 7.569023876198197e-13
       },
       "series_e_profile_ratios_all_freqs": {
         "50.0": 1.0000001708364028,
