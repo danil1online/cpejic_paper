@@ -383,6 +383,7 @@
     }
   },
   "M3c": {"all_pass": true, "checks": {"x1_manifest_vs_npz": true, "x2_theory_vs_experiment": true, "x3_cross_series": true, "x4_figure_data_sane": true}, "figures": 6, "sidecar": "m3c_validation.json"},
+  "M4": {"all_pass": true, "checks": {"p1_papers": true, "p2_numbers": true, "p3_bib": true, "p4_repo": true, "p5_consistency": true}, "sidecar": "m4_paper_repo.json"},
   "all_pass": true,
   "beta_per_a2_s": 0.009262626262626264,
   "checks": {
@@ -416,7 +417,7 @@
     "W2_TURNS": 950,
     "W_TURNS": 196
   },
-  "current_milestone": "M3c",
+  "current_milestone": "M4",
   "method_abbr_en": "CPEJIC",
   "method_abbr_ru": "ЭДжИ",
   "method_name_en": "Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)",

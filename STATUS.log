@@ -58,3 +58,6 @@ M3c done
 STATUS=PASS
 M4_1.1.4 paper (sub-step 1.1.4): full bilingual IMRAD papers (EN/RU) + refs.bib (13 journal entries) + references_pending.md (8 URLs)
 M4a done
+M4_1.1.4 paper + GitHub-ready repository (via manifest): all_pass=true en_words=4701 ru_words=4596
+M4b done
+STATUS=PASS

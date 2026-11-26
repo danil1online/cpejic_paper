@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Milestone manifest builder (M1 1.1.1, M2 1.1.2, M3a/M3b/M3c 1.1.3).
+"""Milestone manifest builder (M1 1.1.1, M2 1.1.2, M3a/M3b/M3c 1.1.3, M4 1.1.4).
 
 Reads src/instance.py, validates the canonical method names and frozen
 problem constants (M1 checks), runs the numerical verification of
@@ -11,16 +11,19 @@ miniaturization (scripts/verify_m3b_c.py), series-(d) radial gradient
 (scripts/verify_m3b_e.py, with the results/series_e.json sidecar), runs the
 M3c final cross-validation (scripts/cross_validate_m3c.py: manifest-vs-npz
 spot values, theory-vs-experiment, cross-series consistency, figure-data
-sanity; full detail in the results/m3c_validation.json sidecar) and writes
+sanity; full detail in the results/m3c_validation.json sidecar) and runs the
+M4 paper + repository verification (scripts/verify_m4.py, sub-step 1.1.4;
+full detail in the results/m4_paper_repo.json sidecar) before writing
 results/manifest.json as strict RFC
 8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
 "M2_1_1_2", M3a under "M3a", M3b series c/d/e under "M3b.series_c"/
-"M3b.series_d"/"M3b.series_e", M3c under "M3c". Overall all_pass = M1 AND
-M2 AND M3a AND M3b AND M3c.
+"M3b.series_d"/"M3b.series_e", M3c under "M3c", M4 under "M4". Overall
+all_pass = M1 AND M2 AND M3a AND M3b AND M3c AND M4.
 
 Manifest budget: the file must stay under 15 KB (15360 B). The small M3c
-key is therefore serialized on a single line with compact check names;
-all numeric cross-validation detail lives in results/m3c_validation.json.
+and M4 keys are therefore serialized on a single line with compact check
+names; all numeric cross-validation detail lives in
+results/m3c_validation.json and results/m4_paper_repo.json.
 
 Appends milestone state to STATUS.log.
 
@@ -49,6 +52,7 @@ import verify_m3a  # noqa: E402
 import verify_m3b_c  # noqa: E402
 import verify_m3b_d  # noqa: E402
 import verify_m3b_e  # noqa: E402
+import verify_m4  # noqa: E402
 
 MANIFEST_HARD_LIMIT_B = 15 * 1024   # 15 KB manifest budget
 
@@ -76,6 +80,31 @@ def compact_m3c_block(text, m3c):
            + tail)
     lines[i0:i1 + 1] = [one]
     return "\n".join(lines)
+
+
+def compact_key_block(text, key, payload):
+    """Fold a top-level manifest key's block onto a single line (budget).
+
+    Generic version of compact_m3c_block, used for the tiny M4 key
+    (booleans + sidecar name); all detail lives in the sidecar file.
+    """
+    lines = text.split("\n")
+    i0 = next(i for i, l in enumerate(lines) if l.startswith(f'  "{key}":'))
+    depth = 0
+    i1 = None
+    for i in range(i0, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth == 0:
+            i1 = i
+            break
+    tail = "," if lines[i1].rstrip().endswith(",") else ""
+    one = (f'  "{key}": '
+           + json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                        separators=(", ", ": "))
+           + tail)
+    lines[i0:i1 + 1] = [one]
+    return "\n".join(lines)
+
 
 CANONICAL_NAMES = {
     "METHOD_NAME_RU": "Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)",
@@ -206,12 +235,25 @@ def main():
         "sidecar": "m3c_validation.json",
     }
 
+    # M4 (additive): bilingual paper + GitHub-ready repository verification;
+    # full detail in the results/m4_paper_repo.json sidecar. No experiments
+    # are re-run here: verify_m4 reads papers/repo files and the existing
+    # manifest/sidecars only.
+    m4_payload = verify_m4.run_all()
+    m4_own_all = bool(m4_payload["all_pass"])
+    manifest["M4"] = {
+        "all_pass": m4_own_all,
+        "checks": dict(m4_payload["checks"]),
+        "sidecar": "m4_paper_repo.json",
+    }
+    manifest["current_milestone"] = "M4"
+
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
     json_strict = payload_is_finite(manifest)
     manifest["checks"]["json_strict"] = json_strict
     m1_all = bool(all(m1.values()) and json_strict)
     all_pass = bool(m1_all and m2_all and m3_all and m3b_all and m3bd_all
-                    and m3be_all and m3c_own_all)
+                    and m3be_all and m3c_own_all and m4_own_all)
     manifest["all_pass"] = all_pass
     manifest["M3c"]["all_pass"] = all_pass
     cross_validate_m3c.write_sidecar(dict(m3c_payload, all_pass=all_pass))
@@ -220,8 +262,9 @@ def main():
     out_path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True,
                       allow_nan=False) + "\n"
-    # Manifest budget: single-line M3c key keeps the file under 15 KB.
+    # Manifest budget: single-line M3c/M4 keys keep the file under 15 KB.
     text = compact_m3c_block(text, manifest["M3c"])
+    text = compact_key_block(text, "M4", manifest["M4"])
     size_b = len(text.encode("utf-8"))
     assert size_b <= MANIFEST_HARD_LIMIT_B, \
         f"manifest {size_b} B exceeds the 15 KB budget"
@@ -263,12 +306,18 @@ def main():
         f.write("M3b-e done\n")
         f.write(f"M3c cross-validation: all_pass={str(all_pass).lower()} figures=6\n")
         f.write("M3c done\n")
+        f.write(f"M4_1.1.4 paper + GitHub-ready repository (via manifest): "
+                f"all_pass={str(m4_own_all).lower()} "
+                f"en_words={m4_payload['word_counts']['en']} "
+                f"ru_words={m4_payload['word_counts']['ru']}\n")
+        f.write("M4b done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M3c", "m1_all": m1_all, "m2_all": m2_all,
+        {"milestone": "M4", "m1_all": m1_all, "m2_all": m2_all,
          "m3_all": m3_all, "m3b_all": m3b_all, "m3bd_all": m3bd_all,
          "m3be_all": m3be_all, "m3c_all": bool(m3c_own_all),
+         "m4_all": m4_own_all,
          "manifest_size_b": size_b,
          "all_pass": all_pass},
         ensure_ascii=False))

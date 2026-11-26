@@ -1,8 +1,8 @@
-# REPORT — Milestone M3c (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d/e baselines
+# REPORT — Milestone M4 (sub-step 1.1.4), includes M1 + M2 + M3a + M3b-c/d/e + M3c baselines
 
 Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 
-- Current milestone: `M3c`
+- Current milestone: `M4`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`
@@ -266,8 +266,25 @@ Generated solely from `results/manifest.json` and the strict-JSON sidecars.
 - **E1 x_a sqrt(2) correction (series e):** the master plan's skin numbers used delta = sqrt(1/(omega*mu0*sigma)) and are sqrt(2) too large for the last three entries; only its 50 Hz value matches.
 - **A_z formulation correction (series e):** the flat operator (1/mu)(A'' + A'/r) + j*omega*sigma*A = 0 (potential along the current, J0 profile) is the correct straight-wire problem; the master plan's 'A_phi' label with -A/r^2 is a different physical problem from which the E3 formula does not follow.
 
+## M4 checks (sub-step 1.1.4, bilingual paper + GitHub-ready repository)
+
+| Check | Result |
+|---|---|
+| p1_papers | PASS |
+| p2_numbers | PASS |
+| p3_bib | PASS |
+| p4_repo | PASS |
+| p5_consistency | PASS |
+
+- Paper word counts: EN 4701, RU 4596 (budget >= 3000 each; target 3500-4500)
+- en: words=4701
+- ru: words=4596
+- Bibliography: 13 @article entries, TODO markers on entries [5, 6, 11, 12], 8 pending URLs in references_pending.md
+- Numeric consistency (anti-tampering): dev_s003=4.643, gamma_pr=0.283, f_boundary=1568 (both papers: True)
+- Papers: `paper/paper_en.md`, `paper/paper_ru.md`; LaTeX mirrors `paper/main_en.tex`, `paper/main_ru.tex`; bibliography `paper/refs.bib`
+
 ## Status
 
-**all_pass: true** (M1 baseline AND M2 AND M3a AND M3b AND M3c)
+**all_pass: true** (M1 baseline AND M2 AND M3a AND M3b AND M3c AND M4)
 
 STATUS=PASS

@@ -22,7 +22,8 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M3c (sub-step 1.1.3), includes M1 + M2 + M3a + M3b-c/d/e baselines")
+    cm = m.get("current_milestone", "M3c")
+    lines.append(f"# REPORT — Milestone {cm} (sub-step 1.1.4), includes M1 + M2 + M3a + M3b-c/d/e + M3c baselines")
     lines.append("")
     lines.append("Generated solely from `results/manifest.json` and the strict-JSON sidecars.")
     lines.append("")
@@ -444,9 +445,48 @@ def main():
                      "problem from which the E3 formula does not follow.")
         lines.append("")
 
+    # ---------------- M4 section (paper + GitHub-ready repository) --------
+    m4 = m.get("M4")
+    if m4:
+        v4 = json.loads((ROOT / "results" / m4["sidecar"]).read_text(
+            encoding="utf-8"))
+        lines.append("## M4 checks (sub-step 1.1.4, bilingual paper + GitHub-ready repository)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("p1_papers", "p2_numbers", "p3_bib", "p4_repo",
+                     "p5_consistency"):
+            lines.append(check_row(name, m4["checks"][name]))
+        lines.append("")
+        wc = v4.get("word_counts", {})
+        lines.append(f"- Paper word counts: EN {wc.get('en', 0)}, RU {wc.get('ru', 0)} "
+                     f"(budget >= 3000 each; target 3500-4500)")
+        p1 = v4["details"]["p1_papers"]
+        for label in ("en", "ru"):
+            info = p1.get(label, {})
+            if info.get("exists"):
+                missing = [k for k, v in info.get("sections", {}).items() if not v] \
+                    + [f for f, ok in info.get("figures", {}).items() if not ok]
+                lines.append(f"- {label}: words={info['words']}"
+                             + ("" if not missing else f", MISSING: {missing}"))
+        p3 = v4["details"]["p3_bib"]
+        lines.append(f"- Bibliography: {p3['entries']} @article entries, "
+                     f"TODO markers on entries {p3['todo_entries']}, "
+                     f"{p3['pending_urls']} pending URLs in references_pending.md")
+        p5 = v4["details"]["p5_consistency"]
+        lines.append(f"- Numeric consistency (anti-tampering): dev_s003="
+                     f"{p5['expected_strings']['dev_s003']}, gamma_pr="
+                     f"{p5['expected_strings']['gamma_pr']}, f_boundary="
+                     f"{p5['expected_strings']['f_boundary']} "
+                     f"(both papers: {all(all(v.values()) for v in p5['papers'].values())})")
+        lines.append("- Papers: `paper/paper_en.md`, `paper/paper_ru.md`; "
+                     "LaTeX mirrors `paper/main_en.tex`, `paper/main_ru.tex`; "
+                     "bibliography `paper/refs.bib`")
+        lines.append("")
+
     lines.append("## Status")
     lines.append("")
-    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a AND M3b AND M3c)")
+    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a AND M3b AND M3c AND M4)")
     lines.append("")
     lines.append(f"STATUS={'PASS' if m['all_pass'] else 'FAIL'}")
     lines.append("")

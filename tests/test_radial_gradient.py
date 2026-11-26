@@ -8,10 +8,16 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import importlib.util  # noqa: E402
+
+NGSOLVE_AVAILABLE = importlib.util.find_spec("ngsolve") is not None
+
 import numpy as np  # noqa: E402
 
 from src.fem import miniaturization as mini  # noqa: E402
-from src.fem import radial_gradient as rg  # noqa: E402
+
+if NGSOLVE_AVAILABLE:
+    from src.fem import radial_gradient as rg  # noqa: E402
 
 
 def _rk4_trajectory(beta, i0, tau_c, r_i, t_end, n):
@@ -30,6 +36,7 @@ def _rk4_trajectory(beta, i0, tau_c, r_i, t_end, n):
     return np.array(out)
 
 
+@unittest.skipUnless(NGSOLVE_AVAILABLE, "ngsolve is not installed; FEM tests are skipped")
 class TestRadialGradient(unittest.TestCase):
 
     def test_cooling_ode_analytic_vs_numeric(self):

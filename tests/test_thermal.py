@@ -4,13 +4,18 @@ Covers: uniform-temperature resistance identity (FEM quadrature sanity),
 monotone heating from ambient, P1 vertex-extraction exactness on linear
 fields, and dt-halving convergence on a small case. Kept short (< ~10 s).
 """
+import importlib.util
 import math
 import unittest
 
 import numpy as np
 
 from src.fem import miniaturization as mini
-from src.fem.thermal import AxisymmetricHeatSolver
+
+NGSOLVE_AVAILABLE = importlib.util.find_spec("ngsolve") is not None
+
+if NGSOLVE_AVAILABLE:
+    from src.fem.thermal import AxisymmetricHeatSolver  # noqa: E402
 
 
 def _solver(s=1.0, **kw):
@@ -21,6 +26,7 @@ def _solver(s=1.0, **kw):
         p["q0_w_m3"], mini.ALPHA, nx=4, ny=8), p
 
 
+@unittest.skipUnless(NGSOLVE_AVAILABLE, "ngsolve is not installed; FEM tests are skipped")
 class TestThermal(unittest.TestCase):
 
     def test_uniform_T_resistance_identity(self):

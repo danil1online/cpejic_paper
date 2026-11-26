@@ -1,0 +1,132 @@
+{
+  "all_pass": true,
+  "checks": {
+    "p1_papers": true,
+    "p2_numbers": true,
+    "p3_bib": true,
+    "p4_repo": true,
+    "p5_consistency": true
+  },
+  "details": {
+    "p1_papers": {
+      "en": {
+        "exists": true,
+        "figures": {
+          "fig_NR_pole.png": true,
+          "fig_R_t_schemes.png": true,
+          "fig_gamma_pr_vs_drift.png": true,
+          "fig_mini_scaling.png": true,
+          "fig_psi_i_loop.png": true,
+          "fig_skin_ratio.png": true
+        },
+        "sections": {
+          "Conclusion": true,
+          "Discussion": true,
+          "Introduction": true,
+          "Methods": true,
+          "Results": true,
+          "Theory": true
+        },
+        "words": 4701
+      },
+      "ru": {
+        "exists": true,
+        "figures": {
+          "fig_NR_pole.png": true,
+          "fig_R_t_schemes.png": true,
+          "fig_gamma_pr_vs_drift.png": true,
+          "fig_mini_scaling.png": true,
+          "fig_psi_i_loop.png": true,
+          "fig_skin_ratio.png": true
+        },
+        "sections": {
+          "Введение": true,
+          "Заключение": true,
+          "Методы": true,
+          "Обсуждение": true,
+          "Результаты": true,
+          "Теория": true
+        },
+        "words": 4596
+      }
+    },
+    "p2_numbers": {
+      "en": {
+        "0.283": true,
+        "1.1402": true,
+        "1568": true,
+        "4.643": true,
+        "63.66": true,
+        "97.37": true
+      },
+      "ru": {
+        "0.283": true,
+        "1.1402": true,
+        "1568": true,
+        "4.643": true,
+        "63.66": true,
+        "97.37": true
+      }
+    },
+    "p3_bib": {
+      "all_journal_articles": true,
+      "entries": 13,
+      "pending_urls": 8,
+      "todo_entries": [
+        5,
+        6,
+        11,
+        12
+      ]
+    },
+    "p4_repo": {
+      "ci_present": true,
+      "citation_authors": {
+        "Danil Shaykhutdinov": true,
+        "Konstantin Shirokov": true
+      },
+      "license_authors": {
+        "Danil Shaykhutdinov": true,
+        "Konstantin Shirokov": true
+      },
+      "readme_authors": {
+        "Danil Shaykhutdinov": true,
+        "Konstantin Shirokov": true
+      },
+      "readme_mit": true,
+      "reproduce_executable": true,
+      "requirements_pinned": {
+        "all_pinned": true,
+        "lines": 26
+      }
+    },
+    "p5_consistency": {
+      "expected_strings": {
+        "dev_s003": "4.643",
+        "f_boundary": "1568",
+        "gamma_pr": "0.283"
+      },
+      "papers": {
+        "en": {
+          "dev_s003": true,
+          "f_boundary": true,
+          "gamma_pr": true
+        },
+        "ru": {
+          "dev_s003": true,
+          "f_boundary": true,
+          "gamma_pr": true
+        }
+      },
+      "values": {
+        "dev_s003": 4.642996843557121,
+        "f_boundary_hz": 1568.4519227833882,
+        "gamma_pr": 0.2833927149995529
+      }
+    }
+  },
+  "word_counts": {
+    "en": 4701,
+    "ru": 4596
+  }
+}
