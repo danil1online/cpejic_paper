@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate REPORT.md solely from results/manifest.json (M1 + M2)."""
+"""Generate REPORT.md solely from results/manifest.json (M1 + M2 + M3a)."""
 import json
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def main():
         m = json.load(f)
 
     lines = []
-    lines.append("# REPORT — Milestone M2 (sub-step 1.1.2), includes M1 baseline")
+    lines.append("# REPORT — Milestone M3a (sub-step 1.1.3), includes M1 + M2 baselines")
     lines.append("")
     lines.append("Generated solely from `results/manifest.json`.")
     lines.append("")
@@ -52,7 +52,7 @@ def main():
     lines.append(f"| BETA_PER_A2_S | {m['beta_per_a2_s']:.12g} |")
     lines.append(
         f"| BETA_TOROID | {fmt(m['constants']['BETA_TOROID'])} "
-        "(placeholder; identified in sub-step 1.1.3) |"
+        "(placeholder in instance.py; derived value in results/derived_geometry.json) |"
     )
     lines.append("")
 
@@ -86,9 +86,69 @@ def main():
         lines.append(f"| midpoint O(dt^2) error ratio (expect ~4) | {met['midpoint_ratio']:.4f} |")
         lines.append("")
 
+    # ---------------- M3a section ----------------
+    m3 = m.get("M3_1_1_3")
+    if m3:
+        c3 = m3["checks"]
+        lines.append("## M3a checks (sub-step 1.1.3, ngspice flux-domain verification + series a/b + a6)")
+        lines.append("")
+        lines.append("| Check | Result |")
+        lines.append("|---|---|")
+        for name in ("a4_pass", "spice_verification_all_pass", "order_check_factor5",
+                     "a6_r_track", "a6_flux_reduction_ge90pct",
+                     "series_b_exp_finite", "series_b_pole_at_x1"):
+            lines.append(check_row(name, c3[name]))
+        lines.append("")
+        lines.append(f"- r_impl (C4 R(t) path): **{m3['r_impl']}**")
+        lines.append(f"- Drive adaptation: {m3['drive_adaptation']}")
+        lines.append(f"- S2 rule (verbatim): `{m3['s2_rule']}`")
+        lines.append(f"- a4_prime = {fmt(m3['a4_prime'])}, a4_with_floor = {str(m3['a4_with_floor']).lower()} "
+                     f"(fallback pass: {fmt(m3['a4_with_floor_pass'])})")
+        lines.append(f"- chain_floor_pct (oracle at delta=0): psi_r = {m3['chain_floor_pct']['psi_r']:.6f}, "
+                     f"psi_m = {m3['chain_floor_pct']['psi_m']:.6f} (budget {m3['a4_budget_pct']}%)")
+        lines.append("")
+        lines.append("### Series (a) drift sweep (normalized point errors, %)")
+        lines.append("")
+        lines.append("| tag | drift % | naive psi_r | oracle psi_r | blind psi_r | naive psi_m | oracle psi_m | blind psi_m | spice flags |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
+        for tag in sorted(m3["points"], key=lambda s: m3["points"][s]["drift_pct"]):
+            p = m3["points"][tag]
+            flags = "".join(p[f"spice_{k}_match"] and "." or "x"
+                            for k in ("current", "voltage", "flux"))
+            lines.append(
+                f"| {tag} | {p['drift_pct']:.2f} "
+                f"| {p['naive_psi_r_pct']:.5f} | {p['oracle_psi_r_pct']:.6f} | {p['blind_psi_r_pct']:.5f} "
+                f"| {p['naive_psi_m_pct']:.5f} | {p['oracle_psi_m_pct']:.6f} | {p['blind_psi_m_pct']:.5f} "
+                f"| {flags} |")
+        lines.append("")
+        a6 = m3["a6"]
+        sb = m3["series_b"]
+        lines.append("### a6 long-window blind consistency (second scale, pure python)")
+        lines.append("")
+        lines.append("| Metric | Value |")
+        lines.append("|---|---|")
+        lines.append(f"| i_rms [A] | {a6['i_rms_a']:.6g} |")
+        lines.append(f"| final drift [%] | {a6['final_drift_pct']:.4f} |")
+        lines.append(f"| max rel R error (blind vs exact) | {a6['max_rel_r_err']:.3e} |")
+        lines.append(f"| flux err naive / blind [Wb] | {a6['flux_err_naive_wb']:.3e} / {a6['flux_err_blind_wb']:.3e} |")
+        lines.append(f"| flux error reduction [%] | {a6['a6_flux_reduction_pct']:.2f} (budget >= 90) |")
+        lines.append("")
+        lines.append("### Series (b): C2 pole demonstration (integrator level)")
+        lines.append("")
+        lines.append("| nr (= x at dt) | dt [ms] | rational first None step | exp max log bias | rat max log bias | rat diverged near pole |")
+        lines.append("|---|---|---|---|---|---|")
+        for k in sorted(sb["dt_ms"], key=float):
+            lines.append(
+                f"| {k} | {sb['dt_ms'][k]:.6g} "
+                f"| {fmt(sb['rational_first_none_step'][k])} "
+                f"| {sb['exp_max_log_bias'][k]:.3e} "
+                f"| {fmt(sb['rat_max_log_bias'][k])} "
+                f"| {str(sb['rat_diverged_near_pole'][k]).lower()} |")
+        lines.append("")
+
     lines.append("## Status")
     lines.append("")
-    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 checks)")
+    lines.append(f"**all_pass: {str(m['all_pass']).lower()}** (M1 baseline AND M2 AND M3a)")
     lines.append("")
     lines.append(f"STATUS={'PASS' if m['all_pass'] else 'FAIL'}")
     lines.append("")

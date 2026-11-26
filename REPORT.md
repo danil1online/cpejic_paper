@@ -1,8 +1,8 @@
-# REPORT — Milestone M2 (sub-step 1.1.2), includes M1 baseline
+# REPORT — Milestone M3a (sub-step 1.1.3), includes M1 + M2 baselines
 
 Generated solely from `results/manifest.json`.
 
-- Current milestone: `M2_1.1.2`
+- Current milestone: `M3_1.1.3`
 - Method (EN): Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)
 - Method (RU): Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)
 - Abbreviations: EN `CPEJIC`, RU `ЭДжИ`
@@ -35,7 +35,7 @@ Generated solely from `results/manifest.json`.
 | W2_TURNS | 950 |
 | W_TURNS | 196 |
 | BETA_PER_A2_S | 0.00926262626263 |
-| BETA_TOROID | null (placeholder; identified in sub-step 1.1.3) |
+| BETA_TOROID | null (placeholder in instance.py; derived value in results/derived_geometry.json) |
 
 ## M2 checks (sub-step 1.1.2, theory formalization + integrator verification)
 
@@ -63,8 +63,58 @@ Generated solely from `results/manifest.json`.
 | numeric envelope crossing | 1.273239545 s (rel err 0.00e+00) |
 | midpoint O(dt^2) error ratio (expect ~4) | 4.0105 |
 
+## M3a checks (sub-step 1.1.3, ngspice flux-domain verification + series a/b + a6)
+
+| Check | Result |
+|---|---|
+| a4_pass | PASS |
+| spice_verification_all_pass | PASS |
+| order_check_factor5 | PASS |
+| a6_r_track | PASS |
+| a6_flux_reduction_ge90pct | PASS |
+| series_b_exp_finite | PASS |
+| series_b_pole_at_x1 | PASS |
+
+- r_impl (C4 R(t) path): **table**
+- Drive adaptation: independent voltage sources are non-functional in this ngspice-39 build; S1 flux-domain verification uses an ideal current source at the exact inverse-curve operating point and checks ngspice's voltage response (see docs/experiment.md)
+- S2 rule (verbatim): `chain_floor = max|oracle| at delta=0; if <= 0.01: per point/metric |oracle|<=0.01 and (naive responding => |oracle|<=0.1*|naive|) and |oracle|<=0.25*min(naive over sweep); else |oracle|<=max(0.01, 1.2*chain_floor)`
+- a4_prime = True, a4_with_floor = false (fallback pass: null)
+- chain_floor_pct (oracle at delta=0): psi_r = 0.000132, psi_m = 0.001995 (budget 0.01%)
+
+### Series (a) drift sweep (normalized point errors, %)
+
+| tag | drift % | naive psi_r | oracle psi_r | blind psi_r | naive psi_m | oracle psi_m | blind psi_m | spice flags |
+|---|---|---|---|---|---|---|---|---|
+| d3 | 0.03 | -0.00172 | -0.000132 | -0.00172 | -0.00200 | -0.001995 | -0.00200 | ... |
+| d5 | 0.05 | -0.00278 | -0.000132 | -0.00278 | -0.00200 | -0.001995 | -0.00200 | ... |
+| d10 | 0.10 | -0.00543 | -0.000132 | -0.00543 | -0.00200 | -0.001995 | -0.00200 | ... |
+| d30 | 0.30 | -0.01602 | -0.000132 | -0.01602 | -0.00200 | -0.001995 | -0.00200 | ... |
+| d100 | 1.00 | -0.05309 | -0.000133 | -0.05309 | -0.00199 | -0.001995 | -0.00199 | ... |
+| d300 | 3.00 | -0.15900 | -0.000136 | -0.15900 | -0.00199 | -0.001995 | -0.00199 | ... |
+| d500 | 5.00 | -0.26491 | -0.000138 | -0.26491 | -0.00199 | -0.001995 | -0.00199 | ... |
+
+### a6 long-window blind consistency (second scale, pure python)
+
+| Metric | Value |
+|---|---|
+| i_rms [A] | 0.18923 |
+| final drift [%] | 1.0000 |
+| max rel R error (blind vs exact) | 2.738e-11 |
+| flux err naive / blind [Wb] | 2.092e-04 / 5.503e-06 |
+| flux error reduction [%] | 97.37 (budget >= 90) |
+
+### Series (b): C2 pole demonstration (integrator level)
+
+| nr (= x at dt) | dt [ms] | rational first None step | exp max log bias | rat max log bias | rat diverged near pole |
+|---|---|---|---|---|---|
+| 0.5 | 21.5921 | null | 5.773e-15 | 38.629436111989065 | false |
+| 0.9 | 38.8659 | null | 2.065e-14 | 280.51701859880916 | false |
+| 0.999 | 43.1411 | null | 2.642e-14 | 602.6930384561779 | true |
+| 1.0 | 43.1843 | 1 | 1.066e-14 | null | false |
+| 1.5 | 64.7764 | 1 | 1.443e-14 | null | false |
+
 ## Status
 
-**all_pass: true** (M1 baseline AND M2 checks)
+**all_pass: true** (M1 baseline AND M2 AND M3a)
 
 STATUS=PASS

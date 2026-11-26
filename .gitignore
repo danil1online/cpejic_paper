@@ -2,3 +2,5 @@
 .mplconfig/
 __pycache__/
 *.pyc
+results/work/
+results/m3a_payload.json

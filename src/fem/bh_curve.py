@@ -49,6 +49,53 @@ def lambda_anh_vec(i_arr, geo):
             * np.tanh(arg))
 
 
+def _k_i(geo):
+    """Anhysteretic slope constant k_i = mu0*mu_r*w/(l_m*B_sat) [1/A]."""
+    return (geometry.MU0 * geometry.MU_R_DIFF_MAX * inst.W_TURNS
+            / (geo["l_m_m"] * geometry.B_SAT_T))
+
+
+def dlambda_anh_di(i, geo):
+    """Differential anhysteretic inductance L_anh(i) = d lambda_anh / di [H].
+
+    L_anh(i) = w*S*B_sat*k_i*sech^2(k_i*i); L_anh(0) = L_max exactly.
+    """
+    k = _k_i(geo)
+    x = k * float(i)
+    sech2 = 1.0 / math.cosh(x) ** 2
+    return inst.W_TURNS * geo["s_core_m2"] * geometry.B_SAT_T * k * sech2
+
+
+def dlambda_anh_di_vec(i_arr, geo):
+    """Vectorized differential anhysteretic inductance [H]."""
+    i_arr = np.asarray(i_arr, dtype=float)
+    k = _k_i(geo)
+    x = k * i_arr
+    sech2 = 1.0 / np.cosh(x) ** 2
+    return (inst.W_TURNS * geo["s_core_m2"] * geometry.B_SAT_T * k * sech2)
+
+
+def i_from_lambda_anh(lam, geo):
+    """Exact inverse of the anhysteretic curve: current [A] for flux [Wb].
+
+    B = lam/(w*S); H = (B_sat/(mu0*mu_r)) * atanh(B/B_sat); i = H*l_m/w.
+    Requires |lam| < w*S*B_sat (atanh domain).
+    """
+    b = float(lam) / (inst.W_TURNS * geo["s_core_m2"])
+    h = (geometry.B_SAT_T / (geometry.MU0 * geometry.MU_R_DIFF_MAX)) \
+        * math.atanh(b / geometry.B_SAT_T)
+    return h * geo["l_m_m"] / inst.W_TURNS
+
+
+def i_from_lambda_anh_vec(lam_arr, geo):
+    """Vectorized exact inverse of the anhysteretic curve [A]."""
+    lam_arr = np.asarray(lam_arr, dtype=float)
+    b = lam_arr / (inst.W_TURNS * geo["s_core_m2"])
+    h = (geometry.B_SAT_T / (geometry.MU0 * geometry.MU_R_DIFF_MAX)) \
+        * np.arctanh(b / geometry.B_SAT_T)
+    return h * geo["l_m_m"] / inst.W_TURNS
+
+
 def lambda_true(i, geo, i_char):
     """Full ground-truth flux linkage [Wb] including smooth remanence."""
     return lambda_anh(i, geo) + inst.PSI_R_WB * math.tanh(float(i) / i_char)

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Milestone manifest builder (M1 sub-step 1.1.1, M2 sub-step 1.1.2).
+"""Milestone manifest builder (M1 1.1.1, M2 1.1.2, M3a 1.1.3).
 
 Reads src/instance.py, validates the canonical method names and frozen
 problem constants (M1 checks), runs the numerical verification of
-docs/theory.md (M2 checks) and the full unit test suite, and writes
-results/manifest.json as strict RFC 8259 JSON (allow_nan=False). M1 keys are
-kept intact; M2 results live under the top-level key "M2_1_1_2". Overall
-all_pass = M1 all_pass AND M2 all_pass. Appends milestone state to STATUS.log.
+docs/theory.md (M2 checks) and the full unit test suite, runs the M3a
+verification pipeline (ngspice flux-domain verification + series a/b + a6,
+see scripts/verify_m3a.py), and writes results/manifest.json as strict RFC
+8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
+"M2_1_1_2", M3a under "M3_1_1_3". Overall all_pass = M1 AND M2 AND M3a.
+Appends milestone state to STATUS.log.
 
 Exit code: 0 iff all checks pass.
 """
@@ -20,8 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import numpy as np  # noqa: E402
+
 from src import instance as inst  # noqa: E402
 import verify_theory  # noqa: E402
+import verify_m3a  # noqa: E402
 
 CANONICAL_NAMES = {
     "METHOD_NAME_RU": "Причинный параметрический метод экспоненциальной компенсации температурного дрейфа сопротивления обмотки (метод экспоненциального джоулева интегратора, ЭДжИ)",
@@ -103,9 +108,14 @@ def main():
     m2_all = bool(all(m2_payload["checks"].values()))
     m2_payload["all_pass"] = m2_all
 
+    # M3a: ngspice flux-domain verification + series (a), a6, series (b).
+    m3_payload, npz_arrays = verify_m3a.run_all(ROOT / "results" / "work" / "m3a")
+    np.savez_compressed(ROOT / "results" / "trajectories_m3a.npz", **npz_arrays)
+    m3_all = bool(m3_payload["all_pass"])
+
     manifest = {
         "milestone": "M1_1.1.1",
-        "current_milestone": "M2_1.1.2",
+        "current_milestone": "M3_1.1.3",
         "method_name_ru": inst.METHOD_NAME_RU,
         "method_name_en": inst.METHOD_NAME_EN,
         "method_abbr_en": inst.METHOD_ABBR_EN,
@@ -114,13 +124,14 @@ def main():
         "beta_per_a2_s": inst.BETA_PER_A2_S,
         "checks": dict(m1),
         "M2_1_1_2": m2_payload,
+        "M3_1_1_3": m3_payload,
     }
 
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
     json_strict = payload_is_finite(manifest)
     manifest["checks"]["json_strict"] = json_strict
     m1_all = bool(all(m1.values()) and json_strict)
-    all_pass = bool(m1_all and m2_all)
+    all_pass = bool(m1_all and m2_all and m3_all)
     manifest["all_pass"] = all_pass
 
     out_path = ROOT / "results" / "manifest.json"
@@ -138,11 +149,15 @@ def main():
 
     with open(ROOT / "STATUS.log", "a", encoding="utf-8") as f:
         f.write(f"M2_1.1.2 theory verification (via manifest): all_pass={str(m2_all).lower()}\n")
-        f.write("M2 done\n")
+        f.write("M3_1.1.3 ngspice flux-domain verification + series a,b + a6: "
+                f"all_pass={str(m3_all).lower()} r_impl={m3_payload['r_impl']} "
+                f"chain_floor_pct={m3_payload['chain_floor_pct']}\n")
+        f.write("M3a done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M2_1.1.2", "m1_all": m1_all, "m2_all": m2_all, "all_pass": all_pass},
+        {"milestone": "M3_1.1.3", "m1_all": m1_all, "m2_all": m2_all,
+         "m3_all": m3_all, "all_pass": all_pass},
         ensure_ascii=False))
     return 0 if all_pass else 1
 

@@ -38,6 +38,208 @@
     },
     "milestone": "M2_1.1.2"
   },
+  "M3_1_1_3": {
+    "a4_budget_pct": 0.01,
+    "a4_prime": true,
+    "a4_with_floor": false,
+    "a4_with_floor_pass": null,
+    "a6": {
+      "a6_flux_reduction_pct": 97.36990336925413,
+      "a6_r_track": true,
+      "final_drift_pct": 1.0000000000000009,
+      "flux_err_blind_wb": 5.502579599581114e-06,
+      "flux_err_naive_wb": 0.00020921587196667465,
+      "i_rms_a": 0.18923046773368027,
+      "max_rel_r_err": 2.737916492568417e-11
+    },
+    "all_pass": true,
+    "chain_floor_pct": {
+      "psi_m": 0.0019953305647955727,
+      "psi_r": 0.0001317037325158756
+    },
+    "checks": {
+      "a4_pass": true,
+      "a6_flux_reduction_ge90pct": true,
+      "a6_r_track": true,
+      "order_check_factor5": true,
+      "series_b_exp_finite": true,
+      "series_b_pole_at_x1": true,
+      "spice_verification_all_pass": true
+    },
+    "drive_adaptation": "independent voltage sources are non-functional in this ngspice-39 build; S1 flux-domain verification uses an ideal current source at the exact inverse-curve operating point and checks ngspice's voltage response (see docs/experiment.md)",
+    "i_peak_a": 0.006937603201861628,
+    "naive_psi_r_order_check_factor5": true,
+    "naive_psi_r_predicted_pct": {
+      "d10": 0.0052957018838678096,
+      "d100": 0.052957018838678094,
+      "d3": 0.001588710565160343,
+      "d30": 0.015887105651603426,
+      "d300": 0.15887105651603428,
+      "d5": 0.0026478509419339048,
+      "d500": 0.26478509419339047
+    },
+    "points": {
+      "d10": {
+        "blind_psi_m_pct": -0.0019952959634199664,
+        "blind_psi_r_pct": -0.00542722179184352,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 0.1,
+        "flux_rel_dev_pct": 0.009238920011004757,
+        "naive_psi_m_pct": -0.001995295800587548,
+        "naive_psi_r_pct": -0.005427230531769883,
+        "oracle_psi_m_pct": -0.0019953307233676505,
+        "oracle_psi_r_pct": -0.00013183543574072937,
+        "r_true_ohm": 10.009999999999998,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.0368845807510831
+      },
+      "d100": {
+        "blind_psi_m_pct": -0.0019949830839965403,
+        "blind_psi_r_pct": -0.053086963001194885,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 1.0,
+        "flux_rel_dev_pct": 0.009238920011062109,
+        "naive_psi_m_pct": -0.0019949829214918396,
+        "naive_psi_r_pct": -0.05308697174046495,
+        "oracle_psi_m_pct": -0.0019953321501012416,
+        "oracle_psi_r_pct": -0.00013302077016495516,
+        "r_true_ohm": 10.1,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.037385810968438106
+      },
+      "d3": {
+        "blind_psi_m_pct": -0.0019953202977232554,
+        "blind_psi_r_pct": -0.001720353029007181,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 0.03,
+        "flux_rel_dev_pct": 0.009238920010947407,
+        "naive_psi_m_pct": -0.0019953201361143195,
+        "naive_psi_r_pct": -0.0017203617734976796,
+        "oracle_psi_m_pct": -0.0019953306134726997,
+        "oracle_psi_r_pct": -0.0001317432441543272,
+        "r_true_ohm": 10.003,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.036845595849269525
+      },
+      "d30": {
+        "blind_psi_m_pct": -0.001995226433933369,
+        "blind_psi_r_pct": -0.016018275393832358,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 0.3,
+        "flux_rel_dev_pct": 0.009238920010962428,
+        "naive_psi_m_pct": -0.0019952262717563875,
+        "naive_psi_r_pct": -0.016018284134969727,
+        "oracle_psi_m_pct": -0.0019953310417789847,
+        "oracle_psi_r_pct": -0.00013209884318468492,
+        "r_true_ohm": 10.03,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.036995965922396346
+      },
+      "d300": {
+        "blind_psi_m_pct": -0.001994287795837874,
+        "blind_psi_r_pct": -0.15899749901305613,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 3.0,
+        "flux_rel_dev_pct": 0.009238920011090784,
+        "naive_psi_m_pct": -0.001994287632896215,
+        "naive_psi_r_pct": -0.1589975077575042,
+        "oracle_psi_m_pct": -0.001995335320384862,
+        "oracle_psi_r_pct": -0.00013565484396230564,
+        "r_true_ohm": 10.3,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.03849962777341384
+      },
+      "d5": {
+        "blind_psi_m_pct": -0.001995313344868542,
+        "blind_psi_r_pct": -0.0027794583934335807,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 0.05,
+        "flux_rel_dev_pct": 0.009238920011003394,
+        "naive_psi_m_pct": -0.0019953131824293853,
+        "naive_psi_r_pct": -0.0027794671329629274,
+        "oracle_psi_m_pct": -0.001995330644649657,
+        "oracle_psi_r_pct": -0.00013176958287508783,
+        "r_true_ohm": 10.004999999999999,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.03685673439772164
+      },
+      "d500": {
+        "blind_psi_m_pct": -0.0019935925064775723,
+        "blind_psi_r_pct": -0.2649080350331124,
+        "current_rel_dev_pct": 0.0024871200988327005,
+        "drift_pct": 5.0,
+        "flux_rel_dev_pct": 0.009238920010978815,
+        "naive_psi_m_pct": -0.0019935923444753738,
+        "naive_psi_r_pct": -0.2649080437732114,
+        "oracle_psi_m_pct": -0.0019953384900785885,
+        "oracle_psi_r_pct": -0.00013828891989536014,
+        "r_true_ohm": 10.5,
+        "spice_current_match": true,
+        "spice_flux_match": true,
+        "spice_voltage_match": true,
+        "voltage_rel_dev_pct": 0.03961340579198107
+      }
+    },
+    "r_impl": "table",
+    "s2_rule": "chain_floor = max|oracle| at delta=0; if <= 0.01: per point/metric |oracle|<=0.01 and (naive responding => |oracle|<=0.1*|naive|) and |oracle|<=0.25*min(naive over sweep); else |oracle|<=max(0.01, 1.2*chain_floor)",
+    "series_b": {
+      "dt_ms": {
+        "0.5": 21.592148309705557,
+        "0.9": 38.865866957470004,
+        "0.999": 43.141112322791706,
+        "1.0": 43.184296619411114,
+        "1.5": 64.77644492911668
+      },
+      "exp_max_log_bias": {
+        "0.5": 5.7731597280507974e-15,
+        "0.9": 2.0650148258027697e-14,
+        "0.999": 2.6423307986078375e-14,
+        "1.0": 1.065814103640156e-14,
+        "1.5": 1.443289932012714e-14
+      },
+      "rat_diverged_near_pole": {
+        "0.5": false,
+        "0.9": false,
+        "0.999": true,
+        "1.0": false,
+        "1.5": false
+      },
+      "rat_max_log_bias": {
+        "0.5": 38.629436111989065,
+        "0.9": 280.51701859880916,
+        "0.999": 602.6930384561779,
+        "1.0": null,
+        "1.5": null
+      },
+      "rational_first_none_step": {
+        "0.5": null,
+        "0.9": null,
+        "0.999": null,
+        "1.0": 1,
+        "1.5": 1
+      }
+    },
+    "smoke_c4": {
+      "table": {
+        "err_early": 6.77312110346238e-16,
+        "err_late": 2.2737367544323206e-16,
+        "ok": true
+      }
+    },
+    "spice_verification_all_pass": true
+  },
   "all_pass": true,
   "beta_per_a2_s": 0.009262626262626264,
   "checks": {
@@ -71,7 +273,7 @@
     "W2_TURNS": 950,
     "W_TURNS": 196
   },
-  "current_milestone": "M2_1.1.2",
+  "current_milestone": "M3_1.1.3",
   "method_abbr_en": "CPEJIC",
   "method_abbr_ru": "ЭДжИ",
   "method_name_en": "Causal Parametric Exponential Joule-Integral Compensation (CPEJIC)",
