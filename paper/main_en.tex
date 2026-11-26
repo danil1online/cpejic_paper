@@ -1,0 +1,269 @@
+% CPEJIC Paper 1 (sub-step 1.1.4) - English LaTeX mirror.
+% Primary text is paper/paper_en.md; this file mirrors it for typesetting.
+% Compile (optional): pdflatex main_en && bibtex main_en && pdflatex main_en && pdflatex main_en
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+
+\title{Causal Parametric Exponential Compensation of Winding Resistance Thermal Drift in Sensorless Flux-Linkage Measurement: Theory and Reproducible Numerical Validation}
+\author{Konstantin Shirokov \and Danil Shaykhutdinov\\
+\small Platov South-Russian State Polytechnic University (NPI), Novocherkassk, Russia}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Sensorless determination of the flux linkage (weber-ampere characteristic) of electromagnetic actuators integrates the terminal equation with a resistance model; thermal drift of the winding resistance is therefore the dominant systematic error. We present CPEJIC --- Causal Parametric Exponential Joule-Integral Compensation (Russian: ЭДжИ) --- a recursive online method with an $\mathcal{O}(1)$-per-sample update, together with its first rigorous metrological audit. Five theorems are proved: self-consistency of the legacy formula only under an inverted sign convention; cross-term dominance (the dropped sensor-offset term exceeds the main drift estimate after $t_x = 2I/(\omega b)$, i.e.\ 63.66 periods at a 0.5\% offset); the closed form $R(t) = R_I \exp(\beta\!\int i^2 dt)$ without finite-time blowup; pole-free exactness of the exponential update for every step size; and the pathology of the legacy rational (backward-Euler) iteration --- pole at $x=1$, negative resistance, log-bias $(\beta^2\Delta t/2)\!\int i^4 dt$, nonphysical $m\to 0$ limit. Five numerical series on ngspice-39 and NGSolve/Netgen 6.2 validate the theory: a drift sweep (naive $\psi_r$ error $-0.00172\%\dots-0.26491\%$ over 0.03--5\% drift, closed-form agreement $\sim$1.0$\times$, oracle at the $1.32\times10^{-4}\%$ chain floor); a pole grid (rational None at $N_R \ge 1$, log-bias up to 602.7 below the pole, exponential bias $\le 2.6\times10^{-14}$); miniaturization (deviation $2.068\to4.643\%$ against the $4.762\%$ cap, adiabatic number $Ad\;1.26\to42.07$); a radial-gradient series (cooling share 99.996\%, $\gamma_{pr} = 0.283$); and a skin-effect boundary (FEM vs Bessel $\le 5.2\times10^{-11}$, $f_{0.3} = 1568.5$ Hz). In a 30 s blind run the integrator tracks the true resistance to $2.7\times10^{-11}$ relative and reduces the flux error by 97.37\%. The pipeline is open source (MIT) with a single-file validation manifest as the source of truth.
+\end{abstract}
+
+\noindent\textbf{Keywords:} sensorless control; flux linkage; weber-ampere characteristic; thermal drift; exponential integrator; electromagnetic actuator; reproducible research.
+
+\section{Introduction}
+
+Sensorless measurement of the flux linkage $\psi(i)$ --- the weber-ampere characteristic --- is a classical tool of electromagnetic actuator diagnostics: indirect determination of the weber-ampere characteristic in an automated sensorless diagnostic system was formalized for proportional electromagnets and related mechanisms~[12, 13], with dynamic magnetization characteristics studied as the measurement basis~[11]. The principle is deceptively simple: with terminal voltage $u(t)$ and current $i(t)$,
+\[
+\hat\psi(t) = \psi(0) + \int_0^t \big[u(\tau) - i(\tau)R\big]\,d\tau ,
+\]
+where $R$ models the winding resistance. In practice the winding heats under its own Joule dissipation and the cold-resistance assumption becomes a growing systematic error. For copper with $\alpha = 0.00393~\mathrm{K}^{-1}$ a modest 50 K rise changes the resistance by roughly 20\% --- about 2\,$\Omega$ per 50 K for the reference toroid ($R_I = 10~\Omega$), large against every metrology budget below.
+
+The sensorless literature addresses thermal drift mainly through estimation rather than compensation: current-ripple-based identification (IDIM) exploits PWM switching ripples to estimate inductance and position~[1]; adaptive observers (EKF/MRAS, improved back-EMF observers with adaptive parameter estimation) are the workhorse of PMSM and induction-motor drives~[3, 8]; for switched reluctance machines, circuit-based flux-linkage measurement with automated resistance correction at current zero crossings is standard, its known weakness being a hysteresis blind spot near the operating points where the correction is applied~[2], surveyed with the wider SRM sensorless toolbox in~[6]. Simple analytical flux-linkage models trade accuracy for low cost~[4]; finite-element thermal coupling of back-EMF waveforms was modelled and verified for line-start PMSMs~[5]; motor thermal monitoring state of the art is reviewed in~[7]. Magnetic nonlinearity itself --- Jiles--Atherton micromagnetics~[9], Preisach theory~[10] --- is deliberately kept outside this paper's scope (Section~3.2).
+
+Despite this body of work, three metrological questions for the exponential/rational resistance-update schemes used in direct flux-linkage integration have never been answered rigorously: (i) \textbf{sign conventions} --- under which drift definition is the legacy formula from the dissertation literature self-consistent; (ii) \textbf{numerical stability} --- when does the legacy rational iteration $R_k = R_{k-1}/(1-x_k)$ develop a pole, and what is its systematic bias below the pole; (iii) \textbf{applicability boundaries} --- which dimensionless numbers delimit the adiabatic thermal model, the discrete update, and the lumped-wire physics. This paper answers all three.
+
+Our contributions are: (1)~a complete theoretical audit of the flux-linkage error equation under the mandatory convention $\delta_R = R - R_I \ge 0$, with five proved theorems (sign self-consistency, cross-term dominance, closed-form thermal solution, pole-free exactness, rational-scheme pathology; Section~2); (2)~the CPEJIC method --- a causal, parametric, $\mathcal{O}(1)$-per-sample online compensator built on the exact update $R_k = R_{k-1}\exp(\beta i_k^2 \Delta t)$ (Sections~2.4, 3); (3)~five reproducible numerical series on ngspice-39 and NGSolve/Netgen 6.2.2608 --- drift sweep with circuit-level verification, integrator pole grid, miniaturization, radial-gradient-versus-cooling decomposition, skin-effect frequency boundary (Section~4); (4)~an open MIT-licensed repository in which every reported number is traceable to a single strict-JSON validation manifest (\texttt{results/manifest.json}) regenerable by \texttt{bash reproduce.sh}, with a 48-test unit suite and cross-validation sidecars (Section~6).
+
+\section{Theory}
+
+\subsection{Sign convention and exact error equation}
+The terminal equation of a heating winding is $u(t) = i(t)R(t) + d\psi/dt$ with $R(t) = R_I + \delta_R(t)$; the \textbf{mandatory sign convention} (frozen in \texttt{docs/naming.md}) is $\delta_R(t) = R(t) - R_I \ge 0$ during heating. Measurements carry additive errors $u_m = u + \varepsilon_u$, $i_m = i + \varepsilon_i$; the naive estimate assumes the cold resistance, $\hat\psi(t) = \psi(0) + \int [u_m(\tau) - i_m(\tau)R_I]\,d\tau$. Subtracting the true dynamics gives $dE/dt = \varepsilon_u - \varepsilon_i R_I + i\,\delta_R$ ($E := \hat\psi - \psi$), and integration yields
+\begin{equation}
+E(t) = \int_0^t \big[\varepsilon_u - \varepsilon_i R_I + i(\tau)\delta_R(\tau)\big]\,d\tau , \tag{A}
+\end{equation}
+while substituting $i = i_m - \varepsilon_i$ gives the equivalent form used by CPEJIC,
+\begin{equation}
+E(t) = \int_0^t \big[\varepsilon_u - \varepsilon_i R(\tau) + i_m(\tau)\delta_R(\tau)\big]\,d\tau , \tag{B}
+\end{equation}
+in which every term involves only measured quantities and the model resistance.
+
+\begin{theorem}[sign convention]
+The legacy dissertation formula, which keeps $\int[\varepsilon_u - \varepsilon_i R_I + i_m\delta_R]\,d\tau$ and drops the cross term $-\int\varepsilon_i\delta_R\,d\tau$, is self-consistent \textbf{only} under the inverted convention $\Delta_R = R_I - R(t) \le 0$. Under the mandatory convention the drift contribution enters with $+i_m\delta_R$; mixing conventions flips the sign of that term.
+\end{theorem}
+
+\subsection{Cross-term dominance}
+For sinusoidal drive $i(t) = I\sin(\omega t)$, linear drift $\delta_R = \kappa t$ and constant sensor offset $\varepsilon_i = b$, the main drift term $M(t) = \int i\kappa\tau\,d\tau$ has an envelope dominated by its secular part $|M| \lesssim \kappa I t/\omega$, while the dropped cross term $C(t) = (b\kappa/2)t^2$ grows quadratically and non-oscillatorily. Equating envelopes gives
+\[
+t_x = \frac{2I}{\omega b} = \frac{2}{\omega\,\varepsilon_{rel}}, \qquad \frac{t_x}{T} = \frac{1}{\pi\,\varepsilon_{rel}}, \qquad T = \frac{2\pi}{\omega}.
+\]
+\begin{theorem}[cross-term dominance]
+After $\approx 1/(\pi\varepsilon_{rel})$ periods the dropped term exceeds the main drift estimate itself, so dropping it is inadmissible for precision metrology on AC with sensor offsets: at a 0.5\% offset this is 63.66 periods, and the numerical envelope crossing measured in milestone M2 is $t_x = 1.2732$~s (relative error of the numeric crossing 0.0). The exact folding $-\varepsilon_i R(t)$ of form (B) costs nothing --- it uses already-measured quantities.
+\end{theorem}
+
+\subsection{Thermal model and closed form}
+The adiabatic lumped thermal model $c m\, dT/dt = i^2 R(T)$, $R(T) = R_I(1+\alpha(T-T_I))$, is linear in $R$ because $dR/dT = \alpha R_I$:
+\[
+\frac{dR}{dt} = \beta\, i^2(t)\, R, \qquad \beta := \frac{\alpha R_I}{c m}.
+\]
+\begin{theorem}[closed form]
+For any locally-integrable $i^2$ and finite $t$, $R(t) = R_I \exp(\beta J(t))$ with $J(t) = \int i^2 d\tau$ the Joule integral; $R$ is positive and finite for all finite $t$ --- no finite-time blowup in the adiabatic model.
+\end{theorem}
+
+\subsection{Exponential integrator: pole-free exactness}
+On a uniform grid the CPEJIC update is $R_k = R_{k-1}\exp(x_k)$, $x_k := \beta i_k^2 \Delta t \ge 0$.
+\begin{theorem}[pole-free exactness]
+For all $\Delta t > 0$ and all real $i_k$: (1)~$R_k > 0$ and finite for every $k$; (2)~telescoping gives $R_N = R_I \exp(\beta J_{disc})$, monotone in the discrete Joule integral; (3)~the scheme is \textbf{exact} when $i^2$ is piecewise-constant on each step. With midpoint sampling the global quadrature error is $\mathcal{O}(\Delta t^2)$ (verified numerically: the halving-step error ratio is 4.0105 $\approx$ 4).
+\end{theorem}
+
+\subsection{Rational scheme pathology}
+The legacy update $R_k = R_{k-1}/(1-x_k)$ is exactly backward Euler applied to $dR/dt = \beta i^2 R$.
+\begin{theorem}[pathology]
+(1)~At $x_k = 1$ the update is singular; for $x_k > 1$, $R_k < 0$ --- negative resistance, physically meaningless. (2)~Positivity on all steps requires $\Delta t < \tau_R := cm/(\alpha R_I i_{max}^2)$. (3)~The per-step log-increment $-\ln(1-x) = x + x^2/2 + O(x^3)$ accumulates into a systematic overestimate: $\ln(R_N/R_{exact}) \to (\beta^2\Delta t/2)\int i^4 dt > 0$. (4)~In the massless limit $m\to 0$ at fixed $\Delta t$ and $i$, $x_k \to \infty$ and $R_k \to 0^{-}$ (nonphysical) while the exact model gives $R \to +\infty$; with physical cooling $hA(T-T_{amb})$ the steady state is finite but $\tau_c = cm/(hA) \sim m^{1/3} \to 0$, so the adiabatic assumption fails before the rational scheme becomes usable.
+\end{theorem}
+The bias formula was verified against the M2 measurement: predicted $(\beta^2\Delta t/2)\int i^4 dt = 0.025$ versus measured $\ln(R_{rat}/R_{exact}) = 0.025168$, relative error 0.67\%.
+
+\subsection{Applicability boundaries}
+Three dimensionless numbers delimit the model and the schemes:
+\begin{itemize}
+\item \textbf{Adiabatic number} $Ad := t_{exp}/\tau_c \lesssim 0.1$ --- cooling-neglect error $\sim \delta_R t/(2\tau_c)$.
+\item \textbf{Numerical (step) number} $N_R := \beta i_{max}^2 \Delta t \lesssim 0.1$ --- per-step log-error of the exponential scheme $\approx x_k^2/2 \le N_R^2/2$; for the rational scheme survival requires only $N_R < 1$, not accuracy.
+\item \textbf{Skin number} $a/\delta(f) \lesssim 0.3$, $\delta(f) = \sqrt{2/(\omega\mu\sigma)}$ --- beyond it, current redistribution invalidates the lumped $R(t)$ model (copper, $a = 0.5$ mm $\Rightarrow f \lesssim 1.6$ kHz; $a = 0.1$ mm $\Rightarrow f \lesssim 40$ kHz).
+\end{itemize}
+Sensitivity: with $\ln(R/R_I) = \beta J$ only the product $\beta$ is identifiable from electrical data; $\alpha$ and $cm$ separately are not.
+
+\section{Methods and experimental platform}
+
+\subsection{Reference toroid (C1 geometry)}
+The frozen constants of \texttt{src/instance.py} define a toroidal reference sample (dissertation Ch.~2): $w = 196$ turns, $R_I = 10~\Omega$, $L_{max} = 1.148$ H, $\psi_r = 4.17$ mWb, $\psi_m = 7.94$ mWb. The derived geometry (\texttt{results/derived\_geometry.json}) fixes the physical realization: mean core radius $R_{mean} = 50$ mm, core cross-section $S = 2.4903\times10^{-4}$ m$^2$, maximum differential permeability $\mu_{r,diff,max} = 3\times10^4$ with $L_{max}$ reproduced \textbf{exactly} (relative error 0), peak flux density $B_m = 0.1627$ T, remanent flux density $B_r = 0.0854$ T, copper mass $m = 0.08953$ kg, thermal parameter $\beta_{toroid} = \alpha R_I/(cm) = 1.1402\times10^{-3}$ A$^{-2}$s$^{-1}$, winding wire $\varnothing 0.408$ mm ($a_t = 204.3~\mu$m --- used in Section~4.5).
+
+\subsection{Magnetic model}
+The anhysteretic curve uses $B(H) = B_{sat}\tanh(\mu_0 \mu_r H / B_{sat})$ with $B_{sat} = 1.7$ T and $\mu_r$ calibrated so that $L_{diff}(0) = L_{max}$ exactly. The full weber-ampere characteristic includes remanence:
+\[
+\lambda_{true}(i) = \lambda_{anh}(i) + \psi_r \tanh(i/i_{char}), \qquad i_{char} = 8.216\times10^{-5}\ \mathrm{A},
+\]
+calibrated so that $\lambda(i_{max}) = \psi_m$. Full hysteresis (Jiles--Atherton~[9], Preisach~[10]) is deliberately deferred: the tanh remanence surrogate reproduces the frozen constants and keeps the ngspice companion model non-stiff; its impact is bounded in Section~5.
+
+\subsection{ngspice-39 flux-domain protocol}
+Circuit-level verification (milestone M3a) uses an inverted, flux-domain excitation: the drive current is the pure fundamental $i(t) = i_{peak}\sin(2\pi\cdot 50 t)$ at the exact inverse-curve operating point $i_{peak} = i_{from\_\lambda_{anh}}(\psi_m) = 6.9376$ mA (the full inverse waveform differs from this sine only by a third harmonic of relative amplitude $\sim 7.6\times10^{-4}$, below every budget here), 3 periods, 400 samples/period. This ngspice-39 build has documented quirks --- dead independent V/B sources, all-zero transients for any nonzero DC content, \texttt{pwl()} extrapolation past the last breakpoint --- so S1 drives with an \textbf{ideal current source} at the operating point and verifies the anhysteretic chain through its voltage response. Match budgets (0.5\% current, 0.5\% voltage, 0.05\% flux) are met with measured deviations $\sim 2.5\times10^{-3}$\%, $\sim 3.9\times10^{-2}$\%, $\sim 9.2\times10^{-3}$\% at every drift point; the full quirk list is in \texttt{docs/experiment.md}.
+
+\subsection{NGSolve axisymmetric thermal FEM}
+The winding is modeled as a homogenized annular block in the fixed toroid window (copper volume fraction $f_1 s$, $f_1 = 0.1606$) with window-averaged dissipation $q(T) = f_1 s\, \rho_e(T) J_{cu}^2$, $J_{cu} = i/A_w(s)$, convective boundary $k_{eff}\,\partial T/\partial n = h(T - T_{amb})$ on the outer faces and an adiabatic core interface. The 2D axisymmetric $r$--$z$ problem is solved with NGSolve/Netgen 6.2.2608 (structured P2 mesh, implicit Euler $\Delta t = 0.05$ s); $R_{eff}(t)$ comes from exact FEM power integrals, and vertex temperature snapshots use an $r$-weighted P1 projection (error $\le 0.1$ K on a 100 K linear ramp, below $10^{-4}$ K on the actual near-isothermal fields).
+
+\subsection{Estimators and centering protocol}
+Three estimators are compared at every operating point: \textbf{naive} ($R_{est} = R_I$), \textbf{oracle} ($R_{est} = R_{true}$) and \textbf{blind/CPEJIC} (exponential integrator on measured $i^2$ with the a priori $\beta$). Flux estimates are midpoint integrals of $u - i\cdot R_{est}$ on a 0.25~$\mu$s grid, centered by subtracting the mean over the last full period (removes the DC integration constant, not shape error); characteristic points are read at the ascending zero crossing of $i$ ($\psi_r$, normalized by $\psi_r$) and at the positive peak ($\psi_m$, normalized by $\psi_m$).
+
+\subsection{Series overview}
+Five series plus the a6 long-window run are executed: (a) drift sweep, naive/oracle/blind error versus injected drift 0.03--5\% (ngspice-39 + Python estimators); a6 blind thermal self-consistency over 30 s on the second scale (Python, $i_{rms} = 0.18923$ A); (b) integrator pole grid over $N_R \in \{0.5, 0.9, 0.999, 1.0, 1.5\}$ (Python); (c) miniaturization at fixed magnetic geometry for mass scale $s \in \{1, 0.3, 0.1, 0.03\}$ (NGSolve FEM + integrators); (d) radial-gradient-versus-cooling decomposition at full mass (NGSolve FEM, $h = 10$ W/m$^2$K, 120 s); (e) skin-effect frequency boundary of the lumped model (NGSolve FEM + Bessel reference, $a = 0.5$ mm wire).
+
+\section{Results}
+
+\subsection{Series (a): drift sweep and long-window blind consistency}
+Table~\ref{tab:a} reports the normalized point errors at the seven injected drifts. The naive $\psi_r$ error grows linearly from $-0.00172\%$ at 0.03\% drift to $-0.26491\%$ at 5\%, matching the closed-form prediction $\delta_R\, i_{peak}/(\omega \psi_r)$ with agreement $\sim$1.0$\times$ at every point (budget 0.2--5$\times$; the dissertation tables are not reproducible from the frozen constants alone, so the closed form is the order reference). The oracle sits at the zero-drift chain floor --- $1.32\times10^{-4}\%$ for $\psi_r$, $2.00\times10^{-3}\%$ for $\psi_m$ --- at every point, satisfying the S2 budget $|\mathrm{oracle}| \le 0.01\%$.
+
+\begin{table}[h]
+\centering
+\caption{Series (a): normalized point errors (\%) at the seven injected drifts.}
+\label{tab:a}
+\begin{tabular}{lrrrrrrr}
+\toprule
+drift \% & 0.03 & 0.05 & 0.1 & 0.3 & 1.0 & 3.0 & 5.0 \\
+\midrule
+naive $\psi_r$ \%   & $-0.00172$ & $-0.00278$ & $-0.00543$ & $-0.01602$ & $-0.05309$ & $-0.15900$ & $-0.26491$ \\
+oracle $\psi_r$ \%  & $-0.000132$ & $-0.000132$ & $-0.000132$ & $-0.000132$ & $-0.000133$ & $-0.000136$ & $-0.000138$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A degeneracy is documented honestly rather than worked around: under the pure-fundamental drive the centered R-mismatch integral vanishes at the peak by symmetry, so naive $=$ oracle on $\psi_m$ for every drift --- a property of the protocol, not a defect (Section~5).
+
+In the a6 long-window run (second scale, $R_{2,I} = 24.5~\Omega$, $\beta = 0.009263$ A$^{-2}$s$^{-1}$) the drive current $i_{rms} = 0.18923$ A produces exactly 1\% drift at $t = 30$ s; the blind exponential integrator tracks $R_{true}$ to $2.7\times10^{-11}$ relative (budget $10^{-4}$) and reduces the flux error of a 1 H test inductance by \textbf{97.37\%} versus naive (budget $\ge 90\%$; naive flux error $2.092\times10^{-4}$ Wb, blind $5.503\times10^{-6}$ Wb).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_psi_i_loop.png}
+\caption{Series (a), d100 point: $\psi$--$i$ loops of the naive and oracle estimates against the analytic true curve.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_gamma_pr_vs_drift.png}
+\caption{Series (a): $|$naive $\psi_r$ error$|$ versus injected drift (7 points) with the oracle chain-floor line at $1.32\times10^{-4}$\%.}
+\end{figure}
+
+\subsection{Series (b): integrator pole grid}
+With fixed current and $x = \beta i^2 \Delta t$ swept over $N_R \in \{0.5, 0.9, 0.999, 1.0, 1.5\}$ ($\Delta t = 21.59/38.87/43.14/43.18/64.78$ ms), the rational scheme returns None from step 1 at $N_R \ge 1$ and diverges approaching the pole from below --- its maximum log-bias reaches 38.6, 280.5 and 602.7 at $N_R = 0.5$, 0.9, 0.999 respectively. The exponential scheme stays finite and positive everywhere with log-bias $\le 2.6\times10^{-14}$ (Theorem~4 in action).
+
+\begin{table}[h]
+\centering
+\caption{Series (b): integrator stability across the pole grid.}
+\label{tab:b}
+\begin{tabular}{lccccc}
+\toprule
+$N_R$ & 0.5 & 0.9 & 0.999 & 1.0 & 1.5 \\
+\midrule
+rational first None step & --- & --- & --- & 1 & 1 \\
+rational max log-bias    & 38.6 & 280.5 & 602.7 & None & None \\
+exp max log-bias         & $5.8\times10^{-15}$ & $2.1\times10^{-14}$ & $2.6\times10^{-14}$ & $1.1\times10^{-14}$ & $1.4\times10^{-14}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_NR_pole.png}
+\caption{Series (b): rational log-bias versus $N_R$ (diverging below the pole at $N_R = 1$) and the exponential bias, flat at $\sim 10^{-14}$.}
+\end{figure}
+
+\subsection{Series (c): miniaturization at fixed magnetic geometry}
+The core and field geometry stay fixed; only the winding copper is scaled by a mass factor $s \in \{1, 0.3, 0.1, 0.03\}$ ($R_I(s) = 10/s$, $\beta(s) = \beta_{toroid}/s^2$). With iso-drift excitation $I_0(s) = \sqrt{\ln 1.05/(\beta(s)\cdot 60)}$ for 60 s, the FEM-versus-lumped deviation $\mathrm{dev}(s) = \max_t |R_{eff} - R_{lump}|/R_{lump}$ grows monotonically from $2.068\%$ at $s = 1$ to \textbf{4.643\%} at $s = 0.03$, approaching the hard cap $4.762\% = 1 - 1/1.05$: since $T \ge T_{amb}$ everywhere implies $R_{eff} \ge R_I(s)$, a literal deviation above 5\% is mathematically unreachable, and the documented sub-threshold replacement is ``within 5\% of the cap''. The adiabatic number grows $Ad = 1.26 \to 42.07$ because $\tau_c \propto s$ at the fixed window (47.54 $\to$ 1.43 s), while the exponential integrator stays exact in iso-drift to $6.2\times10^{-12}$ relative at every scale. In the fixed-current scenario ($I_0 = I_0(1)$ for all $s$, $\Delta t = 2$ s) the step number reaches $x = 1.807$ at $s = 0.03$ and the rational scheme poles at step 1 --- a numerical failure that coincides with, but is distinct from, the thermal-model failure ($Ad \gg 1$).
+
+\begin{table}[h]
+\centering
+\caption{Series (c): per-scale results (iso-drift DC, 60 s).}
+\label{tab:c}
+\begin{tabular}{lccccccc}
+\toprule
+$s$ & $m$ [kg] & $R_I$ [$\Omega$] & $\tau_c$ [s] & $Ad$ & dev \% & $x_{fixed}$ & rational pole \\
+\midrule
+1.0  & 0.08953 & 10.0   & 47.54 & 1.26  & 2.068 & $1.63\times10^{-3}$ & no  \\
+0.3  & 0.02686 & 33.33  & 14.26 & 4.21  & 3.654 & $1.81\times10^{-2}$ & no  \\
+0.1  & 0.00895 & 100.0  & 4.75  & 12.62 & 4.384 & $1.63\times10^{-1}$ & no  \\
+0.03 & 0.00269 & 333.33 & 1.43  & 42.07 & 4.643 & 1.807               & step 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_mini_scaling.png}
+\caption{Series (c): lumped-vs-FEM deviation (\%) and adiabatic number $Ad$ versus the copper mass scale $s$ (twin axes).}
+\end{figure}
+
+\subsection{Series (d): radial gradient versus cooling at full mass}
+At full mass with natural convection $h = 10$ W/m$^2$K over 120 s, the documented correction of the plan's 5 A (thermal runaway) is $I_0 = 1.15435$ A --- an exact 20\% adiabatic drift target at $t_{end}$. Then $\tau_c = 237.68$ s, $Ad = 0.505$, $Bi = 6.23\times10^{-4}$: cooling matters but does not quench the drift. The lumped adiabatic model deviates from FEM by up to \textbf{3.680\%} (inside the [1\%, 20\%] band; $R_{FEM}(120\,\mathrm{s}) = 11.5584~\Omega$ against 12.0\,$\Omega$ adiabatic), and the decomposition is decisive: \textbf{99.996\% of that deviation is due to neglected cooling, only 0.0006\% to the radial temperature gradient} ($\Delta T_{radial} = 0.0252$ K; mesh convergence $1.46\times10^{-12}$). The analytic lumped-with-cooling ODE reproduces $R_{FEM}$ to $\sim 5\times10^{-6}$ relative: at this Biot number the lumped CPEJIC error is a cooling error, not a gradient error. One frozen 50 Hz cycle at the terminal thermal state gives $\psi_r$ errors $-0.825\%$ (naive), $+0.234\%$ (CPEJIC), $-1.7\times10^{-14}\%$ (oracle), i.e.\ $\gamma_{pr} = |E_{CPEJIC}|/|E_{naive}| =$ \textbf{0.283}: CPEJIC overestimates $R$ (neglecting cooling, its 12\,$\Omega$ sits closer to the true 11.558\,$\Omega$ than $R_I = 10~\Omega$), so its flux error is $\sim$72\% smaller than the naive one.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_R_t_schemes.png}
+\caption{Series (d): $R(t)$ over 0--120 s --- FEM, lumped adiabatic (CPEJIC), and lumped with cooling.}
+\end{figure}
+
+\subsection{Series (e): skin effect and frequency validity boundary}
+For the canonical straight copper wire $a = 0.5$ mm ($\sigma = 5.814\times10^7$ S/m, $I_0 = 1$ A), the harmonic FEM on the flat operator $(1/\mu_0)(A'' + A'/r) + j\omega\sigma A = 0$ matches the Bessel reference $R_{ac}/R_{dc} = \mathrm{Re}\big[(z/2)J_0(z)/J_1(z)\big]$, $z = ka$, to relative difference $\le$ \textbf{$5.2\times10^{-11}$} at $f \in \{50, 400, 1600, 6400\}$ Hz (skin numbers $x_a = a/\delta = 0.0536$, 0.1515, 0.3030, 0.6060; mesh convergence $6.5\times10^{-13}$ at 6400 Hz). The low-frequency limit $R_{ac}/R_{dc} = 1 + x_a^4/48$ is verified at 50 Hz (absolute difference $2.0\times10^{-14}$). The validity boundary $x_a \le 0.3$ lies between 400 and 1600 Hz: \textbf{$f_{0.3} = 1568.5$ Hz} for the canonical wire, and by $1/a^2$ scaling $f_{boundary} = 9397$ Hz for the toroid wire ($a_t = 204.3~\mu$m; ratio 5.991 exact). At 6400 Hz the AC/DC excess is $R_{ac}/R_{dc} - 1 = 0.28\%$.
+
+\begin{table}[h]
+\centering
+\caption{Series (e): per-frequency results for the canonical wire.}
+\label{tab:e}
+\begin{tabular}{ccccc}
+\toprule
+$f$ [Hz] & $\delta$ [mm] & $x_a$ & $R_{ac}/R_{dc}$ (FEM) & rel.\ diff.\ vs Bessel \\
+\midrule
+50   & 9.335 & 0.0536 & 1.00000017 & $3.3\times10^{-15}$ \\
+400  & 3.300 & 0.1515 & 1.00001098 & $3.8\times10^{-15}$ \\
+1600 & 1.650 & 0.3030 & 1.00017558 & $2.1\times10^{-13}$ \\
+6400 & 0.825 & 0.6060 & 1.00280341 & $5.2\times10^{-11}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{../results/figs/fig_skin_ratio.png}
+\caption{Series (e): $R_{ac}/R_{dc} - 1$ versus $f$ (log-log) --- FEM markers, Bessel reference, and the $x_a = 0.3$ boundary at 1568.5 Hz.}
+\end{figure}
+
+\section{Discussion}
+
+\textbf{Taxonomy.} CPEJIC is a \emph{causal-parametric} compensator: $\hat\psi(t)$ uses only data up to $t$, and the method requires the a priori thermal parameter $\beta = \alpha R_I/(cm)$ from nameplate data. It contrasts with \emph{retrospective-regularized} schemes (RRLC, Paper 2, in preparation), which close the flux loop over the whole interval and solve a global regularized problem a posteriori, and with the self-calibrating hybrid (SCETO, Paper 3). The legacy label ``resource method'' is rejected because it describes data provenance rather than mathematical structure and falsely implies computational heaviness: the CPEJIC update is $\mathcal{O}(1)$ per sample --- one exponential and a few multiplications.
+
+\textbf{Boundary map.} The three dimensionless numbers form a practical applicability map: $Ad \lesssim 0.1$ keeps the adiabatic model valid (Section~4.4 shows what happens at $Ad = 0.505$ --- neglected cooling dominates, and the analytic cooling ODE restores accuracy); $N_R \lesssim 0.1$ keeps the exponential quadrature accurate (the rational scheme merely needs $N_R < 1$ to survive, which is not an accuracy guarantee --- Section~4.2); $a/\delta \lesssim 0.3$ keeps the lumped-wire physics valid (Section~4.5). The design checklist: check $Ad$ from $\tau_c = cm/(hA)$, $N_R$ from the sampling step, $a/\delta$ from the excitation spectrum.
+
+\textbf{Limitations.} (i)~The $\psi_m$ symmetry degeneracy of Section~4.1 is a protocol property: with pure-fundamental drive the centered mismatch integral vanishes at the peak; multi-harmonic drives would lift it. (ii)~Remanence is a tanh surrogate, not full hysteresis (Jiles--Atherton~[9], Preisach~[10]); $\psi_r$ is read at the zero crossing, where remanence enters through $i_{char}$ only. (iii)~The winding is homogenized into an annular block; turn-level skin and proximity effects are outside the model. (iv)~The skin-effect study idealizes the wire as straight (toroid curvature $a/R_w \approx 0.008$, negligible). (v)~Under thread-pinning (\texttt{OMP\_NUM\_THREADS} = \texttt{OPENBLAS\_NUM\_THREADS} = 1) the numpy side is bitwise reproducible, while NGSolve sparse-solve scalars fluctuate in trailing digits between runs ($\sim 10^{-9}\dots10^{-7}$ relative; near-zero differences wobble more relatively) --- solver noise far below every pass threshold and below the $10^{-6}$ cross-validation tolerance. (vi)~The ngspice-39 build quirks force the flux-domain current-drive protocol of Section~3.3.
+
+\textbf{Bridge to online self-calibration.} Two extensions point toward SCETO: extremum probes --- at $di/dt = 0$ the terminal equation gives $u/i = R$ directly, providing sparse in-situ resistance anchors; and $\chi^2$-based cooling detection --- comparing the adiabatic prediction against measured $R$ over a sliding window detects when $Ad$ approaches its boundary and switches the update to the lumped-with-cooling ODE of Section~4.4, whose analytic solution fixes the dominant error term.
+
+\section{Conclusion}
+\begin{enumerate}
+\item Under $\delta_R = R - R_I \ge 0$ the legacy formula is self-consistent only with an inverted drift definition; exact forms (A)/(B) separate measurement errors from the drift contribution $+i_m\delta_R$ (Theorem~1).
+\item The dropped cross term dominates after $t_x = 2I/(\omega b)$ --- 63.66 periods at a 0.5\% offset, $t_x = 1.2732$ s measured (Theorem~2).
+\item The thermal ODE has the closed form $R_I \exp(\beta J)$ without finite-time blowup (Theorem~3); its exponential discretization is positive for every step size and exact for piecewise-constant $i^2$ (Theorem~4), while the legacy rational iteration poles at $x = 1$, gives negative resistance above it, carries log-bias $(\beta^2\Delta t/2)\int i^4 dt$ (measured 0.025168 vs predicted 0.025, 0.67\%) and is nonphysical as $m \to 0$ (Theorem~5).
+\item On the ngspice-39 flux-domain chain the naive $\psi_r$ error spans $-0.00172\%\dots-0.26491\%$ over 0.03--5\% drift (closed-form agreement $\sim$1.0$\times$), the oracle sits at the $1.32\times10^{-4}\%$ chain floor, and the blind integrator cuts the flux error by 97.37\% in 30 s while tracking $R$ to $2.7\times10^{-11}$ relative.
+\item Miniaturization ($Ad: 1.26 \to 42.07$) drives the lumped-vs-FEM deviation from 2.068\% to 4.643\% against the 4.762\% cap and poles the rational scheme at $s = 0.03$ fixed current ($x = 1.807$); the exponential integrator stays exact to $6.2\times10^{-12}$.
+\item At full mass with natural convection the lumped CPEJIC error (3.680\%) is 99.996\% cooling and 0.0006\% radial gradient; $\gamma_{pr} = 0.283$ on a frozen 50 Hz cycle.
+\item The skin-effect boundary of the lumped model is $f_{0.3} = 1568.5$ Hz (canonical wire) / 9397 Hz (toroid wire), FEM versus Bessel agreement $\le 5.2\times10^{-11}$.
+\end{enumerate}
+
+\textbf{Data availability.} All data are in this repository (MIT license): \texttt{results/manifest.json} is the single source of truth, regenerable by \texttt{bash reproduce.sh}; strict-JSON sidecars (\texttt{results/m3c\_validation.json}, \texttt{results/series\_e.json}, \texttt{results/m4\_paper\_repo.json}) carry the detail; trajectories in \texttt{results/*.npz}; figures in \texttt{results/figs/}.
+
+\textbf{Author contributions (CRediT).} Konstantin Shirokov: conceptualization, methodology, software, validation, formal analysis, investigation, writing --- original draft, writing --- review \& editing. Danil Shaykhutdinov: conceptualization, methodology, software, validation, formal analysis, investigation, writing --- original draft, writing --- review \& editing. Both authors read and approved the final manuscript.
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+
+\end{document}

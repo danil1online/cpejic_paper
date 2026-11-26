@@ -56,3 +56,5 @@ M3b-e done
 M3c cross-validation: all_pass=true figures=6
 M3c done
 STATUS=PASS
+M4_1.1.4 paper (sub-step 1.1.4): full bilingual IMRAD papers (EN/RU) + refs.bib (13 journal entries) + references_pending.md (8 URLs)
+M4a done
