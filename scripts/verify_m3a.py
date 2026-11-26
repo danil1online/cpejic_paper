@@ -203,7 +203,7 @@ def main():
         json.dump(payload, f, ensure_ascii=False, indent=2, sort_keys=True,
                   allow_nan=False)
         f.write("\n")
-    print(json.dumps({"M3_1_1_3_all_pass": payload["all_pass"],
+    print(json.dumps({"M3a_all_pass": payload["all_pass"],
                       "r_impl": payload["r_impl"],
                       "a4_with_floor": payload["a4_with_floor"]},
                      ensure_ascii=False))

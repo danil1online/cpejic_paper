@@ -4,7 +4,7 @@ Baseline validation of the flux-reconstruction chain against the dissertation
 reference sample (frozen constants in `src/instance.py`), executed with
 ngspice-39 (`/usr/bin/ngspice`) for circuit-level verification and pure-Python
 estimators for the method-side metrics. All results are recorded in
-`results/manifest.json` (key `M3_1_1_3`) and `REPORT.md`; trajectories in
+`results/manifest.json` (key `M3a`) and `REPORT.md`; trajectories in
 `results/trajectories_m3a.npz`.
 
 ## 1. S1 flux-domain excitation (mandatory strategy)
@@ -67,6 +67,9 @@ point and at the zero-drift chain-floor run.
 
 Working pattern used everywhere: zero-DC `I` source + `Vm` ammeter + `R` +
 `L={pwl(i(Vm), ...)}` + `save v(...) i(vm)`.
+
+## Future sub-milestones
+Future sub-milestones will use top-level keys "M3b"/"M3c" in the manifest.
 
 ## 3. Series (a): drift sweep protocol
 

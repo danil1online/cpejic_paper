@@ -87,7 +87,7 @@ def main():
         lines.append("")
 
     # ---------------- M3a section ----------------
-    m3 = m.get("M3_1_1_3")
+    m3 = m.get("M3a")
     if m3:
         c3 = m3["checks"]
         lines.append("## M3a checks (sub-step 1.1.3, ngspice flux-domain verification + series a/b + a6)")

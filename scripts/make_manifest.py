@@ -7,7 +7,7 @@ docs/theory.md (M2 checks) and the full unit test suite, runs the M3a
 verification pipeline (ngspice flux-domain verification + series a/b + a6,
 see scripts/verify_m3a.py), and writes results/manifest.json as strict RFC
 8259 JSON (allow_nan=False). M1 keys are kept intact; M2 results live under
-"M2_1_1_2", M3a under "M3_1_1_3". Overall all_pass = M1 AND M2 AND M3a.
+"M2_1_1_2", M3a under "M3a". Overall all_pass = M1 AND M2 AND M3a.
 Appends milestone state to STATUS.log.
 
 Exit code: 0 iff all checks pass.
@@ -124,7 +124,7 @@ def main():
         "beta_per_a2_s": inst.BETA_PER_A2_S,
         "checks": dict(m1),
         "M2_1_1_2": m2_payload,
-        "M3_1_1_3": m3_payload,
+        "M3a": m3_payload,
     }
 
     # Strict JSON: no NaN/Inf anywhere in the payload (written with allow_nan=False).
@@ -149,14 +149,14 @@ def main():
 
     with open(ROOT / "STATUS.log", "a", encoding="utf-8") as f:
         f.write(f"M2_1.1.2 theory verification (via manifest): all_pass={str(m2_all).lower()}\n")
-        f.write("M3_1.1.3 ngspice flux-domain verification + series a,b + a6: "
+        f.write("M3a ngspice flux-domain verification + series a,b + a6: "
                 f"all_pass={str(m3_all).lower()} r_impl={m3_payload['r_impl']} "
                 f"chain_floor_pct={m3_payload['chain_floor_pct']}\n")
         f.write("M3a done\n")
         f.write(f"STATUS={'PASS' if all_pass else 'FAIL'}\n")
 
     print(json.dumps(
-        {"milestone": "M3_1.1.3", "m1_all": m1_all, "m2_all": m2_all,
+        {"milestone": "M3a", "m1_all": m1_all, "m2_all": m2_all,
          "m3_all": m3_all, "all_pass": all_pass},
         ensure_ascii=False))
     return 0 if all_pass else 1
